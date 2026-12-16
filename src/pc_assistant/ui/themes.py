@@ -173,19 +173,23 @@ QTabWidget::pane {{
 QTabBar::tab {{
     background-color: {p.card};
     color: {p.text_muted};
-    padding: 9px 20px;
-    border-radius: 12px;
-    margin-right: 6px;
-    margin-bottom: 6px;
+    border: 1px solid {p.border};
+    padding: 10px 24px;
+    min-width: 120px;
+    border-radius: 13px;
+    margin-right: 8px;
+    margin-bottom: 8px;
     font-weight: 600;
 }}
 QTabBar::tab:selected {{
     background-color: {p.accent};
     color: {p.accent_text};
-    font-weight: 700;
+    border: 1.5px solid {p.accent};
+    font-weight: 800;
 }}
 QTabBar::tab:hover:!selected {{
     background-color: {p.hover_surface};
+    border: 1.5px solid {p.accent};
     color: {p.text};
 }}
 QTabBar::tab:focus {{
@@ -382,5 +386,24 @@ QToolTip {{
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 12.5px;
+}}
+QPushButton#chatToggleBtn {{
+    background-color: {p.card};
+    color: {p.title_accent};
+    border: 1.5px solid {p.border};
+    border-radius: 14px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 800;
+}}
+QPushButton#chatToggleBtn:hover {{
+    background-color: {p.accent};
+    color: {p.accent_text};
+    border: 1.5px solid {p.accent};
+}}
+QFrame#chatDrawer {{
+    background-color: {p.surface};
+    border: 1.5px solid {p.border};
+    border-radius: 18px;
 }}
 """

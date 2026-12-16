@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QDialog,
     QFormLayout,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -287,6 +290,8 @@ class MainWindow(QMainWindow):
         self._workers: list[object] = []
         self._current_theme = settings.app_theme or "purple_orange"
         self._large_font = False
+        self._chat_open = False
+        self._drawer_anim: QPropertyAnimation | None = None
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
         self.setMinimumSize(820, 600)
@@ -379,13 +384,28 @@ class MainWindow(QMainWindow):
         self.status_bar_label.setStyleSheet("color: #d4c8f2; font-size: 12.5px;")
 
         self.tabs = QTabWidget()
-        self.tabs.addTab(self._build_dashboard_tab(), "Panel del Sistema")
-        self.tabs.addTab(self._build_startup_tab(), "Inicio de Windows")
+        self.tabs.addTab(self._build_dashboard_tab(), tr("tab_dashboard"))
+        self.tabs.addTab(self._build_startup_tab(), tr("tab_startup"))
         self.network_tab = NetworkTab(policy=self.policy)
         self.network_tab.status_message.connect(self.status_bar_label.setText)
-        self.tabs.addTab(self.network_tab, "Red")
-        self.tabs.addTab(self._build_chat_tab(), "Chat Rápido")
-        root_layout.addWidget(self.tabs)
+        self.tabs.addTab(self.network_tab, tr("tab_network"))
+
+        self.btn_chat_toggle = QPushButton("💬\nC\nH\nA\nT")
+        self.btn_chat_toggle.setObjectName("chatToggleBtn")
+        self.btn_chat_toggle.setFixedWidth(38)
+        self.btn_chat_toggle.setToolTip("Desplegar / ocultar Chat IA lateral (Ctrl+L)")
+        self.btn_chat_toggle.setAccessibleName("Desplegar u ocultar chat lateral")
+        self.btn_chat_toggle.clicked.connect(lambda: self.toggle_chat_drawer())
+
+        self.chat_drawer = self._build_chat_drawer()
+        self.chat_drawer.setMaximumWidth(0)
+
+        content_row = QHBoxLayout()
+        content_row.setSpacing(8)
+        content_row.addWidget(self.tabs, 1)
+        content_row.addWidget(self.btn_chat_toggle)
+        content_row.addWidget(self.chat_drawer)
+        root_layout.addLayout(content_row, 1)
 
         root_layout.addWidget(self.status_bar_label)
 
@@ -509,17 +529,18 @@ class MainWindow(QMainWindow):
         self.refresh_startup_apps()
         return page
 
-    def _build_chat_tab(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(14, 14, 14, 14)
-        layout.setSpacing(10)
+    def _build_chat_drawer(self) -> QFrame:
+        drawer = QFrame()
+        drawer.setObjectName("chatDrawer")
+        layout = QVBoxLayout(drawer)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
 
         # Barra superior de selección de modelo e implementación fácil de plan IA
         ai_bar = QHBoxLayout()
-        ai_bar.setSpacing(8)
+        ai_bar.setSpacing(6)
         self.lbl_model_prefix = QLabel(tr("lbl_model"))
-        self.lbl_model_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600;")
+        self.lbl_model_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600; background: transparent;")
         self.model_combo = QComboBox()
         self.model_combo.setToolTip("Modelos disponibles para el proveedor activo. Cambiar aquí lo aplica al instante.")
         self._populate_model_combo()
@@ -542,22 +563,21 @@ class MainWindow(QMainWindow):
         layout.addLayout(ai_bar)
 
         self._chat_chips: list[QPushButton] = []
-        chips_row = QHBoxLayout()
-        chips_row.setSpacing(8)
+        chips_grid = QGridLayout()
+        chips_grid.setSpacing(6)
         quick_prompts = [
-            ("Optimizar Chrome y Discord", "Analiza mis apps activas y dime cómo reducir el consumo de Chrome y Discord y si hay alternativas más ligeras."),
+            ("Optimizar Chrome/Discord", "Analiza mis apps activas y dime cómo reducir el consumo de Chrome y Discord y si hay alternativas más ligeras."),
             ("Optimizar para juegos", "Dame ajustes concretos para que mis juegos rindan mejor y consuman lo mínimo respetando mi undervolt."),
-            ("Alternativas más ligeras", "¿Qué aplicaciones de las que uso tienen alternativas más ligeras que hagan lo mismo con menos RAM?"),
+            ("Alternativas ligeras", "¿Qué aplicaciones de las que uso tienen alternativas más ligeras que hagan lo mismo con menos RAM?"),
             ("Estado del PC", "estado"),
         ]
-        for label, prompt in quick_prompts:
+        for idx, (label, prompt) in enumerate(quick_prompts):
             chip = QPushButton(label)
             chip.setObjectName("chipBtn")
             chip.clicked.connect(lambda _checked=False, p=prompt: self.send_preset_message(p))
             self._chat_chips.append(chip)
-            chips_row.addWidget(chip)
-        chips_row.addStretch(1)
-        layout.addLayout(chips_row)
+            chips_grid.addWidget(chip, idx // 2, idx % 2)
+        layout.addLayout(chips_grid)
 
         self.chat_feed = ChatFeed()
         self.chat_feed.add_message(
@@ -571,17 +591,55 @@ class MainWindow(QMainWindow):
         input_row = QHBoxLayout()
         input_row.setSpacing(8)
         self.chat_input = QLineEdit()
-        self.chat_input.setPlaceholderText("Escribe tu pregunta o comando aquí...")
+        self.chat_input.setPlaceholderText(tr("chat_placeholder"))
         self.chat_input.returnPressed.connect(self.send_chat_message)
 
-        self.btn_send = QPushButton("Enviar")
+        self.btn_send = QPushButton(tr("btn_send"))
         self.btn_send.clicked.connect(self.send_chat_message)
 
         input_row.addWidget(self.chat_input, 1)
         input_row.addWidget(self.btn_send)
         layout.addLayout(input_row)
 
-        return page
+        return drawer
+
+    def toggle_chat_drawer(self, open_drawer: bool | None = None) -> None:
+        """Despliega o repliega el panel lateral del Chat hacia la derecha con animación suave."""
+        target = (not self._chat_open) if open_drawer is None else bool(open_drawer)
+        if target == self._chat_open:
+            return
+        self._chat_open = target
+        drawer_width = 430
+
+        start_w = self.chat_drawer.maximumWidth()
+        end_w = drawer_width if target else 0
+        self.btn_chat_toggle.setText("❯" if target else "💬\nC\nH\nA\nT")
+
+        anim = QPropertyAnimation(self.chat_drawer, b"maximumWidth", self)
+        anim.setDuration(220)
+        anim.setStartValue(start_w)
+        anim.setEndValue(end_w)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._drawer_anim = anim
+        anim.start()
+
+        if not self.isMaximized():
+            screen = QApplication.primaryScreen()
+            max_avail = screen.availableGeometry().width() - 40 if screen else 1600
+            if target:
+                self.resize(min(max_avail, self.width() + drawer_width), self.height())
+            else:
+                self.resize(max(self.minimumWidth(), self.width() - drawer_width), self.height())
+
+        if target:
+            self.chat_input.setFocus()
+
+    def open_chat_drawer(self) -> None:
+        """Abre la ventana principal si estaba oculta y despliega el Chat lateral."""
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        self.toggle_chat_drawer(True)
 
     def _setup_shortcuts(self) -> None:
         QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.open_tab(0))
@@ -644,7 +702,6 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(0, tr("tab_dashboard"))
         self.tabs.setTabText(1, tr("tab_startup"))
         self.tabs.setTabText(2, tr("tab_network"))
-        self.tabs.setTabText(3, tr("tab_chat"))
         self.btn_refresh.setText(tr("btn_refresh"))
         self.btn_dry_clean.setText(tr("btn_dry_clean"))
         self.btn_clean.setText(tr("btn_clean"))
@@ -759,6 +816,9 @@ class MainWindow(QMainWindow):
         self._refresh_timer.stop()
 
     def open_tab(self, index: int) -> None:
+        if index >= 3:
+            self.open_chat_drawer()
+            return
         self.tabs.setCurrentIndex(index)
         self.showNormal()
         self.raise_()
@@ -767,8 +827,6 @@ class MainWindow(QMainWindow):
             self.refresh_startup_apps()
         elif index == 2:
             self.network_tab.refresh_network()
-        elif index == 3:
-            self.chat_input.setFocus()
 
     def _track_worker(self, worker: object) -> None:
         self._workers.append(worker)

@@ -109,6 +109,15 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert hasattr(window, "quit_requested")
     assert hasattr(window, "btn_header_ai_plan")
     assert hasattr(window, "lang_combo")
+    assert window.tabs.count() == 3
+    assert window._chat_open is False
+    assert window.chat_drawer.maximumWidth() == 0
+    window.open_chat_drawer()
+    assert window._chat_open is True
+    assert "❯" in window.btn_chat_toggle.text()
+    window.toggle_chat_drawer(False)
+    assert window._chat_open is False
+
     assert window.proc_table.horizontalHeader().stretchLastSection() is False
     assert window.startup_table.horizontalHeader().stretchLastSection() is False
     assert len(window._chat_chips) >= 4
