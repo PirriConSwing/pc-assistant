@@ -66,6 +66,7 @@ ACTION_RISK_MAP: dict[str, RiskLevel] = {
     "optimize_nic_gaming": RiskLevel.REQUIRE_CONFIRMATION,
     "restore_network_backup": RiskLevel.REQUIRE_CONFIRMATION,
     "block_lan_device": RiskLevel.REQUIRE_CONFIRMATION,
+    "run_integrity_check": RiskLevel.REQUIRE_CONFIRMATION,
 }
 
 

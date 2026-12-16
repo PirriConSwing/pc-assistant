@@ -64,8 +64,12 @@ class AssistantTray(QSystemTrayIcon):
         act_network.triggered.connect(lambda: self.window.open_tab(2))
         menu.addAction(act_network)
 
+        act_integrity = QAction("Integridad de Windows", menu)
+        act_integrity.triggered.connect(lambda: self.window.open_tab(3))
+        menu.addAction(act_integrity)
+
         act_chat = QAction("Abrir chat rápido", menu)
-        act_chat.triggered.connect(lambda: self.window.open_tab(3))
+        act_chat.triggered.connect(self.window.open_chat_drawer)
         menu.addAction(act_chat)
 
         menu.addSeparator()

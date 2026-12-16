@@ -53,6 +53,7 @@ from pc_assistant.i18n import resolve_language, set_language, tr
 from pc_assistant.monitor import SystemSnapshot
 from pc_assistant.policy import PolicyEngine, RiskLevel
 from pc_assistant.ui.env_check_dialog import EnvironmentCheckDialog
+from pc_assistant.ui.integrity_tab import IntegrityTab
 from pc_assistant.ui.network_tab import NetworkTab
 from pc_assistant.ui.specs_dialog import SystemSpecsDialog
 from pc_assistant.ui.themes import THEMES, build_stylesheet, get_theme
@@ -392,6 +393,10 @@ class MainWindow(QMainWindow):
         self.network_tab.status_message.connect(self.status_bar_label.setText)
         self.tabs.addTab(self.network_tab, tr("tab_network"))
 
+        self.integrity_tab = IntegrityTab(policy=self.policy)
+        self.integrity_tab.status_message.connect(self.status_bar_label.setText)
+        self.tabs.addTab(self.integrity_tab, tr("tab_integrity"))
+
         self.btn_chat_toggle = QPushButton("💬\nC\nH\nA\nT")
         self.btn_chat_toggle.setObjectName("chatToggleBtn")
         self.btn_chat_toggle.setFixedWidth(38)
@@ -660,7 +665,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.open_tab(1))
         QShortcut(QKeySequence("Ctrl+3"), self, activated=lambda: self.open_tab(2))
         QShortcut(QKeySequence("Ctrl+4"), self, activated=lambda: self.open_tab(3))
-        QShortcut(QKeySequence("Ctrl+L"), self, activated=lambda: self.open_tab(3))
+        QShortcut(QKeySequence("Ctrl+L"), self, activated=self.open_chat_drawer)
         QShortcut(QKeySequence("F5"), self, activated=self._refresh_current_tab)
 
     def _refresh_current_tab(self) -> None:
@@ -716,6 +721,7 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(0, tr("tab_dashboard"))
         self.tabs.setTabText(1, tr("tab_startup"))
         self.tabs.setTabText(2, tr("tab_network"))
+        self.tabs.setTabText(3, tr("tab_integrity"))
         self.btn_refresh.setText(tr("btn_refresh"))
         self.btn_dry_clean.setText(tr("btn_dry_clean"))
         self.btn_clean.setText(tr("btn_clean"))
@@ -728,6 +734,7 @@ class MainWindow(QMainWindow):
         self.chat_input.setPlaceholderText(tr("chat_placeholder"))
         self.status_bar_label.setText(tr("ready"))
         self.network_tab.apply_translations()
+        self.integrity_tab.apply_translations()
         self._update_ai_badge()
 
     def clear_chat_conversation(self) -> None:
@@ -830,7 +837,7 @@ class MainWindow(QMainWindow):
         self._refresh_timer.stop()
 
     def open_tab(self, index: int) -> None:
-        if index >= 3:
+        if index >= self.tabs.count():
             self.open_chat_drawer()
             return
         self.tabs.setCurrentIndex(index)
@@ -977,7 +984,7 @@ class MainWindow(QMainWindow):
 
     def ask_software_optimization(self) -> None:
         """Abre el chat y pide un análisis de optimización y alternativas ligeras."""
-        self.open_tab(3)
+        self.open_chat_drawer()
         self.send_preset_message(
             "Analiza las aplicaciones que más consumen ahora en mi PC y sugiéreme cómo optimizarlas "
             "(juegos, Discord, Chrome u otras) y si existen alternativas más ligeras."
@@ -1051,6 +1058,7 @@ class MainWindow(QMainWindow):
         self.chat_feed.hide_typing()
         self.stop_monitoring()
         self.network_tab.shutdown_workers()
+        self.integrity_tab.shutdown_workers()
         for worker in list(self._workers):
             if hasattr(worker, "isRunning") and worker.isRunning():  # type: ignore[attr-defined]
                 worker.requestInterruption()  # type: ignore[attr-defined]
