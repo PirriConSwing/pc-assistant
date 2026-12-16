@@ -68,6 +68,7 @@ class EnvironmentCheckDialog(QDialog):
             "• Panel del Sistema: métricas en vivo y limpieza segura de temporales.\n"
             "• Inicio de Windows: activa/desactiva apps al arrancar (reversible).\n"
             "• Red: velocidad, dispositivos conectados, Wi-Fi y ajustes de tarjeta.\n"
+            "• Integridad Windows: exámenes DISM, SFC y CHKDSK con elevación UAC puntual.\n"
             "• Chat Rápido: preguntas libres, tablas Markdown y optimización con IA."
         )
         g_body.setWordWrap(True)
@@ -183,12 +184,12 @@ class EnvironmentCheckDialog(QDialog):
                 )
             )
 
-        # 5. Protección de sistema y undervolt
+        # 5. Política de seguridad y procesos protegidos
         checks.append(
             EnvironmentCheckItem(
-                title="Protección de Sistema y Undervolt",
+                title="Política de Seguridad y Procesos Protegidos",
                 status="ok",
-                detail="Limpieza segura automática + confirmación obligatoria en cambios con impacto.",
+                detail="Protege procesos críticos de Windows y utilidades térmicas; exige confirmación en cambios con impacto.",
             )
         )
         return checks
