@@ -29,6 +29,7 @@ from pc_assistant.network.monitor import (
 from pc_assistant.network.optimizer import (
     DnsBenchmarkEntry,
     _encode_powershell_command,
+    build_nic_property_commands,
     execute_nic_gaming_optimization,
     plan_change_dns,
     plan_nic_gaming_optimization,
@@ -182,3 +183,14 @@ def test_network_tab_headless_rendering() -> None:
     assert tab.net_proc_table.horizontalHeader().stretchLastSection() is False
     assert tab.devices_table.horizontalHeader().stretchLastSection() is False
     assert tab.dns_table.horizontalHeader().stretchLastSection() is False
+
+
+def test_build_nic_property_commands_uses_registry_value_no_restart_and_single_restart() -> None:
+    cmds = build_nic_property_commands(
+        "Ethernet",
+        {"EnableGreenEthernet": "Disabled", "PowerSavingMode": "Disabled"},
+    )
+    assert len(cmds) == 3
+    assert "-RegistryKeyword 'EnableGreenEthernet' -RegistryValue '0' -NoRestart" in cmds[0]
+    assert "-RegistryKeyword 'PowerSavingMode' -RegistryValue '0' -NoRestart" in cmds[1]
+    assert cmds[2] == "Restart-NetAdapter -Name 'Ethernet'"

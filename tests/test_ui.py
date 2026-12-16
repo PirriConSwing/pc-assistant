@@ -96,6 +96,12 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert window.model_combo.count() >= 1
     assert hasattr(window, "btn_ai_config")
     assert hasattr(window, "ai_badge")
+    assert hasattr(window, "chat_composer")
+    assert window.chat_composer.isAncestorOf(window.model_combo)
+    assert window.chat_composer.isAncestorOf(window.btn_ai_config)
+    assert window.chat_composer.isAncestorOf(window.btn_clear_chat)
+    assert window.chat_composer.isAncestorOf(window.chat_input)
+    assert window.width() >= 1000
 
     html = render_markdown_to_html("# Título\n\n**negrita** y `code`\n\n| A | B |\n|---|---|\n| 1 | 2 |")
     assert "<h1>" in html
