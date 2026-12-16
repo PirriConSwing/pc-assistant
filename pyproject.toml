@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pc-assistant"
+version = "0.1.0"
+description = "Asistente personal de escritorio para optimizar y automatizar tareas en Windows."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "psutil>=6.0.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+]
+
+[project.optional-dependencies]
+ai = [
+    "google-genai>=1.0.0",
+]
+ui = [
+    "PySide6>=6.7.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+pc-assistant = "pc_assistant.cli:main"
+pc-assistant-ui = "pc_assistant.ui.app:run_desktop_app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
