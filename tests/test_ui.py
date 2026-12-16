@@ -118,7 +118,8 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert hasattr(window, "quit_requested")
     assert hasattr(window, "btn_header_ai_plan")
     assert hasattr(window, "lang_combo")
-    assert window.tabs.count() == 3
+    assert hasattr(window, "integrity_tab")
+    assert window.tabs.count() == 4
     assert window._chat_open is False
     assert window.chat_drawer.maximumWidth() == 0
     window.open_chat_drawer()
