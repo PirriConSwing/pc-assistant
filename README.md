@@ -76,6 +76,12 @@ pytest -v
 
 ---
 
+## 📄 License & Attribution
+- **Copyright © 2026 PirriDev - Pau C. Fàbregas** — Licensed under the [MIT License](LICENSE).
+- Third-party open-source notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
 <a name="español"></a>
 
 ## 🇪🇸 Español
@@ -134,3 +140,9 @@ Ejecutar pruebas:
 $env:QT_QPA_PLATFORM = "offscreen"
 pytest -v
 ```
+
+---
+
+## 📄 License & Attribution
+- **Copyright © 2026 PirriDev - Pau C. Fàbregas** — Licensed under the [MIT License](LICENSE).
+- Third-party open-source notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

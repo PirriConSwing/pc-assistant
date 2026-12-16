@@ -65,6 +65,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Añadir archivos seguros de usuario (NUNCA .env real ni data/)
 Copy-Item (Join-Path $proj ".env.example") (Join-Path $distDir ".env.example")
+Copy-Item (Join-Path $proj "LICENSE") (Join-Path $distDir "LICENSE")
+Copy-Item (Join-Path $proj "THIRD_PARTY_NOTICES.md") (Join-Path $distDir "THIRD_PARTY_NOTICES.md")
 
 $readmeFriend = @"
 # PC Assistant v0.5 (Versión Portable para Windows)
