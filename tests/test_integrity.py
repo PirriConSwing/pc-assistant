@@ -14,6 +14,7 @@ from pc_assistant.i18n import get_language, set_language
 from pc_assistant.integrity import (
     INTEGRITY_CHECKS,
     IntegrityRunResult,
+    build_confirmation_prompt,
     clean_command_output,
     execute_integrity_check,
     plan_integrity_check,
@@ -132,3 +133,22 @@ def test_integrity_tab_headless_rendering_and_translations() -> None:
     )
     assert "4.2s" in tab.lbl_result_summary.text()
     assert "No component store corruption detected." in tab.output_console.toPlainText()
+
+
+def test_build_confirmation_prompt_distinguishes_readonly_and_repair() -> None:
+    warn_ro, body_ro = build_confirmation_prompt("dism_check")
+    assert warn_ro is False
+    assert "Solo lectura" in body_ro
+
+    warn_sfc, body_sfc = build_confirmation_prompt("sfc_scan")
+    assert warn_sfc is True
+    assert "archivos protegidos" in body_sfc
+    assert "No apagues" in body_sfc
+
+    warn_dism, body_dism = build_confirmation_prompt("dism_restore")
+    assert warn_dism is True
+    assert "Windows Update" in body_dism
+
+    warn_full, body_full = build_confirmation_prompt("full_dism_sfc")
+    assert warn_full is True
+    assert "Windows Update" in body_full

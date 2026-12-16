@@ -20,6 +20,7 @@ from pc_assistant.i18n import tr
 from pc_assistant.integrity import (
     INTEGRITY_CHECKS,
     IntegrityRunResult,
+    build_confirmation_prompt,
     execute_integrity_check,
     plan_integrity_check,
 )
@@ -178,13 +179,23 @@ class IntegrityTab(QWidget):
         """Solicita confirmación explícita y lanza el examen en segundo plano con UAC."""
         plan = plan_integrity_check(check_key)
         spec = INTEGRITY_CHECKS[check_key]
-        ans = QMessageBox.question(
-            self,
-            f"Confirmar {spec.title}",
-            f"{plan.summary}\n\n• Comando: {spec.command}\n\n¿Continuar con elevación UAC?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
+        is_warning, body = build_confirmation_prompt(check_key)
+        if is_warning:
+            ans = QMessageBox.warning(
+                self,
+                f"Aviso antes de ejecutar {spec.title}",
+                body,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+        else:
+            ans = QMessageBox.question(
+                self,
+                f"Confirmar {spec.title}",
+                body,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
         if ans != QMessageBox.StandardButton.Yes:
             return
 

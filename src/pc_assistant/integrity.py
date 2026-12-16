@@ -117,6 +117,38 @@ def plan_integrity_check(check_key: str) -> ActionPlan:
     )
 
 
+def build_confirmation_prompt(check_key: str) -> tuple[bool, str]:
+    """Construye el mensaje de confirmación; devuelve (es_warning_reforzado, texto)."""
+    spec = INTEGRITY_CHECKS[check_key]
+    plan = plan_integrity_check(check_key)
+
+    if not spec.modifies_system:
+        body = (
+            f"{plan.summary}\n\n"
+            "• Modo: Solo lectura (no modifica archivos del sistema).\n"
+            f"• Comando: {spec.command}\n\n"
+            "¿Continuar con elevación UAC?"
+        )
+        return (False, body)
+
+    notes = [
+        "• Modificará archivos protegidos de Windows para reparar corrupciones.",
+        "• No apagues ni reinicies el PC mientras el examen está en curso.",
+    ]
+    if check_key in {"dism_restore", "full_dism_sfc"}:
+        notes.append("• Requiere conexión a Internet (Windows Update) para descargar archivos sanos.")
+    notes.append("• Puede requerir reiniciar Windows al finalizar.")
+    notes.append(f"• Duración estimada: {spec.estimated_time}")
+    notes.append(f"• Comando: {spec.command}")
+
+    body = (
+        f"Vas a ejecutar '{spec.title}' con privilegios de Administrador (UAC).\n\n"
+        + "\n".join(notes)
+        + "\n\n¿Deseas continuar?"
+    )
+    return (True, body)
+
+
 def clean_command_output(raw_bytes: bytes) -> str:
     """Decodifica salidas UTF-16LE (sfc), UTF-8 u OEM y limpia barras de progreso \\r."""
     if not raw_bytes:
