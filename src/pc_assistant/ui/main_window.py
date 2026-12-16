@@ -57,7 +57,14 @@ from pc_assistant.ui.integrity_tab import IntegrityTab
 from pc_assistant.ui.network_tab import NetworkTab
 from pc_assistant.ui.specs_dialog import SystemSpecsDialog
 from pc_assistant.ui.themes import THEMES, build_stylesheet, get_theme
-from pc_assistant.ui.widgets import ChatFeed, LoadingBanner, RadialGauge, configure_table_columns
+from pc_assistant.ui.widgets import (
+    BrandLogoWidget,
+    ChatFeed,
+    LoadingBanner,
+    RadialGauge,
+    configure_table_columns,
+    create_brand_icon,
+)
 from pc_assistant.ui.workers import ChatWorker, CleanupWorker, MetricsWorker
 
 PURPLE_ORANGE_STYLESHEET = build_stylesheet(THEMES["purple_orange"])
@@ -319,8 +326,7 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(10)
 
         top_bar = QHBoxLayout()
-        header = QLabel("PC Assistant")
-        header.setStyleSheet("font-size: 20px; font-weight: 800; color: #ffd8b3;")
+        self.brand_logo = BrandLogoWidget()
         self.ai_badge = QLabel()
 
         self.lang_combo = QComboBox()
@@ -371,7 +377,7 @@ class MainWindow(QMainWindow):
         self.btn_font_scale.toggled.connect(self.toggle_font_scale)
 
         self._update_ai_badge()
-        top_bar.addWidget(header)
+        top_bar.addWidget(self.brand_logo)
         top_bar.addStretch(1)
         top_bar.addWidget(self.ai_badge)
         top_bar.addWidget(self.theme_combo)
@@ -702,6 +708,21 @@ class MainWindow(QMainWindow):
                 value_color=palette.text,
                 subtitle_color=palette.text_muted,
             )
+        self.brand_logo.set_palette_colors(
+            bg_hex=palette.bg,
+            surface_hex=palette.card,
+            accent_hex=palette.accent,
+            text_hex=palette.text,
+            muted_hex=palette.text_muted,
+        )
+        self.setWindowIcon(
+            create_brand_icon(
+                bg_hex=palette.bg,
+                surface_hex=palette.card,
+                accent_hex=palette.accent,
+                text_hex=palette.text,
+            )
+        )
         self._update_ai_badge()
 
     def toggle_font_scale(self, large: bool) -> None:
