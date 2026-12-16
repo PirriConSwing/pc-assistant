@@ -54,11 +54,18 @@ PROTECTED_PROCESS_NAMES: frozenset[str] = frozenset(
 ACTION_RISK_MAP: dict[str, RiskLevel] = {
     "read_metrics": RiskLevel.READ_ONLY,
     "list_startup_apps": RiskLevel.READ_ONLY,
+    "read_network": RiskLevel.READ_ONLY,
     "clean_safe_temp": RiskLevel.SAFE_AUTO,
+    "flush_dns": RiskLevel.SAFE_AUTO,
     "kill_process": RiskLevel.REQUIRE_CONFIRMATION,
     "toggle_startup_app": RiskLevel.REQUIRE_CONFIRMATION,
     "organize_files": RiskLevel.REQUIRE_CONFIRMATION,
     "run_custom_script": RiskLevel.REQUIRE_CONFIRMATION,
+    "change_dns": RiskLevel.REQUIRE_CONFIRMATION,
+    "restart_adapter": RiskLevel.REQUIRE_CONFIRMATION,
+    "optimize_nic_gaming": RiskLevel.REQUIRE_CONFIRMATION,
+    "restore_network_backup": RiskLevel.REQUIRE_CONFIRMATION,
+    "block_lan_device": RiskLevel.REQUIRE_CONFIRMATION,
 }
 
 

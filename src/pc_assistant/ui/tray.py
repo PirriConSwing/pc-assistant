@@ -50,8 +50,12 @@ class AssistantTray(QSystemTrayIcon):
         act_startup.triggered.connect(lambda: self.window.open_tab(1))
         menu.addAction(act_startup)
 
+        act_network = QAction("Gestor de Red", menu)
+        act_network.triggered.connect(lambda: self.window.open_tab(2))
+        menu.addAction(act_network)
+
         act_chat = QAction("Abrir chat rápido", menu)
-        act_chat.triggered.connect(lambda: self.window.open_tab(2))
+        act_chat.triggered.connect(lambda: self.window.open_tab(3))
         menu.addAction(act_chat)
 
         menu.addSeparator()
@@ -71,6 +75,7 @@ class AssistantTray(QSystemTrayIcon):
 
         self.window.snapshot_updated.connect(self._update_tooltip)
         self.window.cleanup_finished.connect(self._notify_cleanup)
+        self.window.quit_requested.connect(self._quit_app)
 
     def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason in (

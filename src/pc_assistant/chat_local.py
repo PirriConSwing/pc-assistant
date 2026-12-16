@@ -15,6 +15,15 @@ from pc_assistant.actions import (
 from pc_assistant.cleaner import execute_safe_cleanup, plan_safe_cleanup
 from pc_assistant.config import Settings
 from pc_assistant.monitor import collect_snapshot, format_snapshot_text
+from pc_assistant.network.optimizer import (
+    execute_change_dns,
+    execute_nic_gaming_optimization,
+    execute_restore_network_backup,
+)
+from pc_assistant.network.router_adapter import (
+    build_configured_router_adapter,
+    execute_toggle_device_block,
+)
 from pc_assistant.policy import ActionPlan, PolicyEngine
 
 
@@ -117,4 +126,17 @@ def execute_confirmed_plan(plan: ActionPlan, policy: PolicyEngine) -> str:
     if plan.action_type == "toggle_startup_app":
         execute_toggle_startup_app(plan, policy_engine=policy, approved=True)
         return f"Inicio de Windows actualizado: {plan.summary}."
+    if plan.action_type == "change_dns":
+        ok = execute_change_dns(plan, policy_engine=policy, approved=True)
+        return "DNS actualizado con backup guardado." if ok else "Cambio de DNS cancelado en UAC."
+    if plan.action_type == "optimize_nic_gaming":
+        ok = execute_nic_gaming_optimization(plan, policy_engine=policy, approved=True)
+        return "Perfil Gaming NIC aplicado con backup guardado." if ok else "Optimización NIC cancelada en UAC."
+    if plan.action_type == "restore_network_backup":
+        ok = execute_restore_network_backup(plan, policy_engine=policy, approved=True)
+        return "Backup de red restaurado." if ok else "Restauración cancelada en UAC."
+    if plan.action_type == "block_lan_device":
+        adapter = build_configured_router_adapter()
+        _ok, msg = execute_toggle_device_block(plan, policy_engine=policy, adapter=adapter, approved=True)
+        return msg
     return f"Acción '{plan.action_type}' confirmada pero sin ejecutor asociado en la UI todavía."

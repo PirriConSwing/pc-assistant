@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -26,190 +29,239 @@ from pc_assistant.actions import (
     plan_toggle_startup_app,
 )
 from pc_assistant.ai.engine import HybridAssistantEngine
+from pc_assistant.ai.provider import (
+    PROVIDER_DEFAULT_BASE_URLS,
+    PROVIDER_PRESETS,
+    discover_available_models,
+    get_provider_api_key,
+    test_ai_connection,
+)
 from pc_assistant.chat_local import ChatResponse, execute_confirmed_plan
 from pc_assistant.cleaner import CleanupResult
-from pc_assistant.config import Settings
+from pc_assistant.config import (
+    Settings,
+    get_settings,
+    save_ai_settings,
+    save_language_setting,
+    save_theme_setting,
+)
+from pc_assistant.i18n import resolve_language, set_language, tr
 from pc_assistant.monitor import SystemSnapshot
 from pc_assistant.policy import PolicyEngine, RiskLevel
-from pc_assistant.ui.widgets import ChatFeed, RadialGauge
+from pc_assistant.ui.env_check_dialog import EnvironmentCheckDialog
+from pc_assistant.ui.network_tab import NetworkTab
+from pc_assistant.ui.specs_dialog import SystemSpecsDialog
+from pc_assistant.ui.themes import THEMES, build_stylesheet, get_theme
+from pc_assistant.ui.widgets import ChatFeed, LoadingBanner, RadialGauge, configure_table_columns
 from pc_assistant.ui.workers import ChatWorker, CleanupWorker, MetricsWorker
 
-PURPLE_ORANGE_STYLESHEET = """
-QMainWindow, QWidget {
-    background-color: #120d1d;
-    color: #f3ecff;
-    font-family: "Segoe UI Variable Text", "Inter", "Segoe UI", sans-serif;
-    font-size: 13px;
-}
-QTabWidget::pane {
-    border: 1px solid #352457;
-    border-radius: 18px;
-    background-color: #181128;
-    padding: 4px;
-}
-QTabBar::tab {
-    background-color: #1d1430;
-    color: #b7a6dc;
-    padding: 9px 20px;
-    border-radius: 12px;
-    margin-right: 6px;
-    margin-bottom: 6px;
-    font-weight: 600;
-}
-QTabBar::tab:selected {
-    background-color: #ffb36b;
-    color: #180f28;
-    font-weight: 700;
-}
-QTabBar::tab:hover:!selected {
-    background-color: #291c45;
-    color: #fff3e6;
-}
-QPushButton {
-    background-color: #ffb36b;
-    color: #180f28;
-    border: none;
-    border-radius: 12px;
-    padding: 9px 16px;
-    font-weight: 700;
-}
-QPushButton:hover {
-    background-color: #ffc48a;
-}
-QPushButton:disabled {
-    background-color: #2f2347;
-    color: #7c6c9e;
-}
-QPushButton#secondaryBtn {
-    background-color: #24193b;
-    color: #f3ecff;
-    border: 1px solid #3e2c64;
-    font-weight: 600;
-}
-QPushButton#secondaryBtn:hover {
-    background-color: #312250;
-    border-color: #ffb36b;
-}
-QPushButton#chipBtn {
-    background-color: #221738;
-    color: #ffd8b3;
-    border: 1px solid #432f6b;
-    border-radius: 14px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-QPushButton#chipBtn:hover {
-    background-color: #322154;
-    border-color: #ffb36b;
-}
-QPushButton#disableBtn {
-    background-color: #3b1e36;
-    color: #ffb3b3;
-    border: 1px solid #6b2e56;
-    border-radius: 10px;
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-QPushButton#disableBtn:hover {
-    background-color: #54284b;
-}
-QPushButton#enableBtn {
-    background-color: #233329;
-    color: #a7f3d0;
-    border: 1px solid #2f5c43;
-    border-radius: 10px;
-    padding: 5px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-QPushButton#enableBtn:hover {
-    background-color: #2d4737;
-}
-QTableWidget {
-    background-color: #140e22;
-    border: 1px solid #352457;
-    border-radius: 14px;
-    gridline-color: #261940;
-    color: #f3ecff;
-    padding: 4px;
-    selection-background-color: #352457;
-}
-QHeaderView::section {
-    background-color: #201636;
-    color: #ffd8b3;
-    padding: 8px;
-    border: none;
-    border-radius: 8px;
-    font-weight: 700;
-}
-QLineEdit {
-    background-color: #140e22;
-    border: 1px solid #3c2a60;
-    border-radius: 14px;
-    color: #f8f5ff;
-    padding: 10px 14px;
-    font-size: 13.5px;
-}
-QLineEdit:focus {
-    border: 1.5px solid #ffb36b;
-}
-QWidget#chatContainer {
-    background-color: #130d20;
-    border-radius: 14px;
-}
-QFrame#userBubble {
-    background-color: #ffb36b;
-    border-radius: 16px;
-    border-bottom-right-radius: 4px;
-}
-QLabel#userSender {
-    background: transparent;
-    color: #2b173f;
-    font-size: 11px;
-    font-weight: 700;
-}
-QLabel#userBody {
-    background: transparent;
-    color: #160e24;
-    font-size: 13.5px;
-    font-weight: 500;
-}
-QFrame#assistantBubble {
-    background-color: #221738;
-    border: 1px solid #3f2d63;
-    border-radius: 16px;
-    border-bottom-left-radius: 4px;
-}
-QLabel#assistantSender {
-    background: transparent;
-    color: #ffb36b;
-    font-size: 11px;
-    font-weight: 700;
-}
-QLabel#assistantBody {
-    background: transparent;
-    color: #f4eeff;
-    font-size: 13.5px;
-}
-QScrollBar:vertical {
-    background: #140e22;
-    width: 10px;
-    border-radius: 5px;
-}
-QScrollBar::handle:vertical {
-    background: #3d2b63;
-    border-radius: 5px;
-    min-height: 24px;
-}
-QScrollBar::handle:vertical:hover {
-    background: #ffb36b;
-}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-    height: 0px;
-}
-"""
+PURPLE_ORANGE_STYLESHEET = build_stylesheet(THEMES["purple_orange"])
+
+
+class _AITestWorker(QThread):
+    finished_result = Signal(bool, str)
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self._settings = settings
+
+    def run(self) -> None:
+        ok, msg = test_ai_connection(self._settings)
+        self.finished_result.emit(ok, msg)
+
+
+class AIConfigDialog(QDialog):
+    """Diálogo sencillo para elegir proveedor, plan, URL base, modelo y API Key sin editar .env."""
+
+    def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Configurar IA y Plan")
+        self.resize(520, 410)
+        self._settings = settings
+        self._test_worker: _AITestWorker | None = None
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
+
+        intro = QLabel(
+            "Elige tu proveedor de IA (Gemini, OpenAI, Claude, Groq, OpenRouter, DeepSeek, Ollama local o Custom), "
+            "tu plan y prueba la conexión antes de guardar."
+        )
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color: #c7b8e8; font-size: 12.5px;")
+        layout.addWidget(intro)
+
+        form = QFormLayout()
+        form.setSpacing(8)
+
+        self.provider_combo = QComboBox()
+        self.provider_combo.addItems(list(PROVIDER_PRESETS.keys()))
+        self.provider_combo.setCurrentText(settings.ai_provider)
+        self.provider_combo.currentTextChanged.connect(self._on_provider_changed)
+
+        self.plan_combo = QComboBox()
+        self.plan_combo.addItems(
+            [
+                "Gratuito (Gemini / Groq / OpenRouter free / Ollama local)",
+                "De pago / Pro (API propia o servidor compatible)",
+                "Solo modo local (sin IA en la nube)",
+            ]
+        )
+        if not get_provider_api_key(settings) and settings.ai_provider != "ollama":
+            self.plan_combo.setCurrentIndex(2)
+        self.plan_combo.currentIndexChanged.connect(self._on_plan_changed)
+
+        self.model_combo = QComboBox()
+        self.model_combo.setEditable(True)
+
+        self.base_url_input = QLineEdit(settings.ai_base_url)
+        self.base_url_input.setPlaceholderText("Automático según proveedor (o URL OpenAI-compatible)")
+
+        self.key_input = QLineEdit()
+        self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.key_input.setPlaceholderText("Pega aquí tu API Key (no requerida en Ollama local)")
+
+        key_row = QWidget()
+        key_layout = QHBoxLayout(key_row)
+        key_layout.setContentsMargins(0, 0, 0, 0)
+        key_layout.setSpacing(6)
+        self._btn_toggle_key = QPushButton("Mostrar")
+        self._btn_toggle_key.setObjectName("secondaryBtn")
+        self._btn_toggle_key.setCheckable(True)
+        self._btn_toggle_key.toggled.connect(self._toggle_key_visibility)
+        key_layout.addWidget(self.key_input, 1)
+        key_layout.addWidget(self._btn_toggle_key)
+
+        form.addRow("Proveedor IA:", self.provider_combo)
+        form.addRow("Tu plan:", self.plan_combo)
+        form.addRow("Modelo:", self.model_combo)
+        form.addRow("Base URL:", self.base_url_input)
+        form.addRow("API Key:", key_row)
+        layout.addLayout(form)
+
+        self.lbl_error = QLabel("")
+        self.lbl_error.setWordWrap(True)
+        self.lbl_error.setStyleSheet("color: #ffd8b3; font-size: 12px; font-weight: 600;")
+        layout.addWidget(self.lbl_error)
+
+        hint = QLabel(
+            "Claves gratuitas en: <a style='color:#ffb36b;' "
+            "href='https://aistudio.google.com/apikey'>Google AI Studio</a> · "
+            "<a style='color:#ffb36b;' href='https://console.groq.com/keys'>Groq</a> · "
+            "<a style='color:#ffb36b;' href='https://openrouter.ai/keys'>OpenRouter</a>"
+        )
+        hint.setOpenExternalLinks(True)
+        hint.setStyleSheet("color: #a998cc; font-size: 12px;")
+        layout.addWidget(hint)
+
+        btns = QHBoxLayout()
+        self._btn_test = QPushButton("Probar conexión")
+        self._btn_test.setObjectName("secondaryBtn")
+        self._btn_test.clicked.connect(self._test_connection)
+
+        btn_cancel = QPushButton("Cancelar")
+        btn_cancel.setObjectName("secondaryBtn")
+        btn_cancel.clicked.connect(self.reject)
+
+        btn_save = QPushButton("Guardar y activar")
+        btn_save.clicked.connect(self._save_and_accept)
+
+        btns.addWidget(self._btn_test)
+        btns.addStretch(1)
+        btns.addWidget(btn_cancel)
+        btns.addWidget(btn_save)
+        layout.addLayout(btns)
+
+        self._on_provider_changed(settings.ai_provider)
+        self.model_combo.setCurrentText(settings.ai_model)
+        if settings.ai_base_url:
+            self.base_url_input.setText(settings.ai_base_url)
+
+    def _on_provider_changed(self, provider: str) -> None:
+        self.model_combo.clear()
+        self.model_combo.addItems(PROVIDER_PRESETS.get(provider, []))
+        self.base_url_input.setText(PROVIDER_DEFAULT_BASE_URLS.get(provider, ""))
+        self.base_url_input.setEnabled(provider not in {"gemini", "claude"})
+        key_map = {
+            "gemini": self._settings.gemini_api_key,
+            "openai": self._settings.openai_api_key,
+            "claude": self._settings.anthropic_api_key,
+            "groq": self._settings.groq_api_key,
+            "openrouter": self._settings.openrouter_api_key,
+            "deepseek": self._settings.deepseek_api_key,
+            "custom": self._settings.custom_api_key,
+            "ollama": "",
+        }
+        self.key_input.setText(key_map.get(provider, ""))
+        if provider == "ollama":
+            self.key_input.setEnabled(False)
+        else:
+            self.key_input.setEnabled(self.plan_combo.currentIndex() != 2)
+
+    def _on_plan_changed(self, index: int) -> None:
+        if index == 2:
+            self.key_input.clear()
+            self.key_input.setEnabled(False)
+        else:
+            self.key_input.setEnabled(self.provider_combo.currentText() != "ollama")
+
+    def _toggle_key_visibility(self, checked: bool) -> None:
+        self.key_input.setEchoMode(QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password)
+        self._btn_toggle_key.setText("Ocultar" if checked else "Mostrar")
+
+    def _build_candidate_settings(self) -> Settings:
+        prov = self.provider_combo.currentText()
+        key = "" if self.plan_combo.currentIndex() == 2 else self.key_input.text().strip()
+        kwargs: dict[str, object] = {
+            "ai_provider": prov,
+            "ai_model": self.model_combo.currentText().strip() or "gemini-3.5-flash-lite",
+            "ai_base_url": self.base_url_input.text().strip(),
+        }
+        key_attr = {
+            "gemini": "gemini_api_key",
+            "openai": "openai_api_key",
+            "claude": "anthropic_api_key",
+            "groq": "groq_api_key",
+            "openrouter": "openrouter_api_key",
+            "deepseek": "deepseek_api_key",
+            "custom": "custom_api_key",
+        }.get(prov)
+        if key_attr:
+            kwargs[key_attr] = key
+        return Settings(**kwargs)  # type: ignore[arg-type]
+
+    def _test_connection(self) -> None:
+        self._btn_test.setEnabled(False)
+        self._btn_test.setText("Probando...")
+        self.lbl_error.setStyleSheet("color: #ffd8b3; font-size: 12px; font-weight: 600;")
+        self.lbl_error.setText("Comprobando conexión con el proveedor...")
+        self._test_worker = _AITestWorker(self._build_candidate_settings())
+        self._test_worker.finished_result.connect(self._on_test_done)
+        self._test_worker.start()
+
+    def _on_test_done(self, ok: bool, msg: str) -> None:
+        self._btn_test.setEnabled(True)
+        self._btn_test.setText("Probar conexión")
+        self.lbl_error.setStyleSheet(
+            f"color: {'#a7f3d0' if ok else '#ffb3b3'}; font-size: 12px; font-weight: 600;"
+        )
+        self.lbl_error.setText(msg)
+
+    def _save_and_accept(self) -> None:
+        prov = self.provider_combo.currentText()
+        api_key = "" if self.plan_combo.currentIndex() == 2 else self.key_input.text().strip()
+        if self.plan_combo.currentIndex() != 2 and prov not in {"ollama", "custom"} and not api_key:
+            self.lbl_error.setStyleSheet("color: #ffb3b3; font-size: 12px; font-weight: 600;")
+            self.lbl_error.setText("Pega tu API Key, elige Ollama local o selecciona 'Solo modo local'.")
+            return
+        save_ai_settings(
+            provider=prov,
+            model=self.model_combo.currentText().strip() or "gemini-3.5-flash-lite",
+            api_key=api_key,
+            base_url=self.base_url_input.text().strip(),
+        )
+        self.accept()
 
 
 class MainWindow(QMainWindow):
@@ -217,6 +269,7 @@ class MainWindow(QMainWindow):
 
     snapshot_updated = Signal(object)
     cleanup_finished = Signal(str)
+    quit_requested = Signal()
 
     def __init__(
         self,
@@ -227,16 +280,26 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = settings
         self.policy = policy
+        set_language(settings.app_language)
         self.chat_engine = HybridAssistantEngine(settings=settings, policy=policy)
         self.minimize_to_tray = minimize_to_tray
         self._force_quit = False
         self._workers: list[object] = []
+        self._current_theme = settings.app_theme or "purple_orange"
+        self._large_font = False
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
-        self.resize(900, 650)
-        self.setStyleSheet(PURPLE_ORANGE_STYLESHEET)
+        self.setMinimumSize(820, 600)
+        self.resize(940, 670)
+
+        self._ai_pulse_state = False
+        self._ai_pulse_timer = QTimer(self)
+        self._ai_pulse_timer.setInterval(750)
+        self._ai_pulse_timer.timeout.connect(self._toggle_ai_pulse)
 
         self._build_ui()
+        self.apply_theme(self._current_theme)
+        self._setup_shortcuts()
 
         self._refresh_timer = QTimer(self)
         self._refresh_timer.setInterval(5000)
@@ -245,33 +308,82 @@ class MainWindow(QMainWindow):
     def _build_ui(self) -> None:
         central = QWidget(self)
         root_layout = QVBoxLayout(central)
-        root_layout.setContentsMargins(16, 14, 16, 14)
-        root_layout.setSpacing(12)
+        root_layout.setContentsMargins(16, 12, 16, 12)
+        root_layout.setSpacing(10)
 
         top_bar = QHBoxLayout()
         header = QLabel("PC Assistant")
         header.setStyleSheet("font-size: 20px; font-weight: 800; color: #ffd8b3;")
-        badge_text = (
-            f"Gemini activo · {self.settings.ai_model}"
-            if self.chat_engine.is_ai_ready()
-            else "Modo local"
+        self.ai_badge = QLabel()
+
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItem("ES", userData="es")
+        self.lang_combo.addItem("EN", userData="en")
+        lang_idx = self.lang_combo.findData(resolve_language(self.settings.app_language))
+        if lang_idx >= 0:
+            self.lang_combo.setCurrentIndex(lang_idx)
+        self.lang_combo.setToolTip("Idioma de la interfaz / Interface language")
+        self.lang_combo.currentIndexChanged.connect(self._on_language_changed)
+
+        self.theme_combo = QComboBox()
+        for key, pal in THEMES.items():
+            self.theme_combo.addItem(pal.label, userData=key)
+        theme_idx = self.theme_combo.findData(self._current_theme)
+        if theme_idx >= 0:
+            self.theme_combo.setCurrentIndex(theme_idx)
+        self.theme_combo.setToolTip("Elige una paleta de colores suave a la vista.")
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
+
+        self.btn_specs = QPushButton(tr("btn_specs"))
+        self.btn_specs.setObjectName("secondaryBtn")
+        self.btn_specs.setToolTip(
+            "Muestra las especificaciones del sistema y todo lo que PC Assistant ha rastreado en este equipo."
         )
-        badge = QLabel(badge_text)
-        badge.setStyleSheet(
-            "background-color: #24193b; color: #ffb36b; border: 1px solid #3f2d63; "
-            "border-radius: 12px; padding: 4px 12px; font-size: 12px; font-weight: 600;"
+        self.btn_specs.clicked.connect(self.open_specs_dialog)
+
+        self.btn_env_check = QPushButton(tr("btn_env_ok"))
+        self.btn_env_check.setObjectName("secondaryBtn")
+        self.btn_env_check.setToolTip(
+            "Comprueba que todos los requisitos (hardware, red, IA y router) estén listos."
         )
+        self.btn_env_check.clicked.connect(self.open_env_check_dialog)
+
+        self.btn_header_ai_plan = QPushButton("Plan IA")
+        self.btn_header_ai_plan.setToolTip(
+            "Configura tu proveedor de IA (Gemini / OpenAI / Claude), tu plan y tu API Key."
+        )
+        self.btn_header_ai_plan.clicked.connect(self.open_ai_config_dialog)
+
+        self.btn_font_scale = QPushButton("A+")
+        self.btn_font_scale.setObjectName("secondaryBtn")
+        self.btn_font_scale.setCheckable(True)
+        self.btn_font_scale.setToolTip(
+            "Alterna entre tamaño de letra Normal y Grande para mejorar la legibilidad."
+        )
+        self.btn_font_scale.toggled.connect(self.toggle_font_scale)
+
+        self._update_ai_badge()
         top_bar.addWidget(header)
         top_bar.addStretch(1)
-        top_bar.addWidget(badge)
+        top_bar.addWidget(self.ai_badge)
+        top_bar.addWidget(self.theme_combo)
+        top_bar.addWidget(self.lang_combo)
+        top_bar.addWidget(self.btn_font_scale)
+        top_bar.addWidget(self.btn_specs)
+        top_bar.addWidget(self.btn_env_check)
+        top_bar.addWidget(self.btn_header_ai_plan)
         root_layout.addLayout(top_bar)
 
-        self.status_bar_label = QLabel("Listo.")
-        self.status_bar_label.setStyleSheet("color: #a998cc; font-size: 12px;")
+        self.status_bar_label = QLabel(tr("ready"))
+        self.status_bar_label.setMinimumHeight(22)
+        self.status_bar_label.setStyleSheet("color: #d4c8f2; font-size: 12.5px;")
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_dashboard_tab(), "Panel del Sistema")
         self.tabs.addTab(self._build_startup_tab(), "Inicio de Windows")
+        self.network_tab = NetworkTab(policy=self.policy)
+        self.network_tab.status_message.connect(self.status_bar_label.setText)
+        self.tabs.addTab(self.network_tab, "Red")
         self.tabs.addTab(self._build_chat_tab(), "Chat Rápido")
         root_layout.addWidget(self.tabs)
 
@@ -288,8 +400,20 @@ class MainWindow(QMainWindow):
         gauges_row = QHBoxLayout()
         gauges_row.setSpacing(14)
         self.cpu_gauge = RadialGauge("CPU", alert_threshold=self.settings.cpu_alert_threshold)
+        self.cpu_gauge.setToolTip(
+            "Uso actual del procesador y núcleos físicos/lógicos. "
+            "Se pone en coral si supera el umbral de alerta."
+        )
         self.ram_gauge = RadialGauge("Memoria RAM", alert_threshold=self.settings.ram_alert_threshold)
-        self.disk_gauge = RadialGauge("Disco C:", alert_threshold=self.settings.disk_alert_threshold)
+        self.ram_gauge.setToolTip(
+            "Memoria RAM ocupada frente al total. Si supera el 85%, cerrar pestañas "
+            "o apps pesadas evita tirones en juegos."
+        )
+        self.disk_gauge = RadialGauge("Disco Principal", alert_threshold=self.settings.disk_alert_threshold)
+        self.disk_gauge.setToolTip(
+            "Espacio ocupado en tu unidad principal. Mantener al menos un 15-20% libre "
+            "ayuda a que Windows y el SSD rindan bien."
+        )
         gauges_row.addWidget(self.cpu_gauge)
         gauges_row.addWidget(self.ram_gauge)
         gauges_row.addWidget(self.disk_gauge)
@@ -306,17 +430,28 @@ class MainWindow(QMainWindow):
         actions_row.setSpacing(8)
         self.btn_refresh = QPushButton("Actualizar")
         self.btn_refresh.setObjectName("secondaryBtn")
+        self.btn_refresh.setToolTip("Refresca al instante los diales de CPU, RAM, disco y la lista de procesos.")
         self.btn_refresh.clicked.connect(self.refresh_metrics)
 
         self.btn_dry_clean = QPushButton("Vista previa limpieza")
         self.btn_dry_clean.setObjectName("secondaryBtn")
+        self.btn_dry_clean.setToolTip(
+            "Escanea archivos temporales seguros (>24h) y calcula cuánto espacio puedes liberar sin borrar nada."
+        )
         self.btn_dry_clean.clicked.connect(lambda: self.run_cleanup(dry_run=True))
 
         self.btn_clean = QPushButton("Limpiar temporales")
+        self.btn_clean.setToolTip(
+            "Elimina solo archivos temporales seguros en lista blanca (>24h). Nunca toca tus documentos personales."
+        )
         self.btn_clean.clicked.connect(lambda: self.run_cleanup(dry_run=False))
 
         self.btn_optimize = QPushButton("Optimizar apps y sugerencias")
         self.btn_optimize.setObjectName("secondaryBtn")
+        self.btn_optimize.setToolTip(
+            "Abre el chat con Gemini para analizar tus apps activas (Chrome, Discord, juegos) "
+            "y sugerir ajustes o alternativas más ligeras."
+        )
         self.btn_optimize.clicked.connect(self.ask_software_optimization)
 
         actions_row.addWidget(self.btn_refresh)
@@ -325,15 +460,20 @@ class MainWindow(QMainWindow):
         actions_row.addWidget(self.btn_optimize)
         layout.addLayout(actions_row)
 
+        self.dashboard_loader = LoadingBanner()
+        layout.addWidget(self.dashboard_loader)
+
         proc_title = QLabel("Top procesos por consumo de RAM")
         proc_title.setStyleSheet("font-weight: 700; color: #ffd8b3; margin-top: 2px;")
         layout.addWidget(proc_title)
 
         self.proc_table = QTableWidget(0, 4)
         self.proc_table.setHorizontalHeaderLabels(["Proceso", "PID", "RAM (MB)", "RAM (%)"])
-        self.proc_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.proc_table.verticalHeader().setVisible(False)
-        self.proc_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.proc_table.setToolTip(
+            "Procesos que más RAM consumen ahora mismo. Los procesos críticos de Windows "
+            "y herramientas de undervolt (ThrottleStop, XTU) están siempre protegidos."
+        )
+        configure_table_columns(self.proc_table, stretch_col=0)
         self.proc_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         layout.addWidget(self.proc_table)
 
@@ -363,12 +503,7 @@ class MainWindow(QMainWindow):
 
         self.startup_table = QTableWidget(0, 4)
         self.startup_table.setHorizontalHeaderLabels(["Aplicación", "Estado", "Comando", "Acción"])
-        self.startup_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        self.startup_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.startup_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.startup_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        self.startup_table.verticalHeader().setVisible(False)
-        self.startup_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        configure_table_columns(self.startup_table, stretch_col=2)
         layout.addWidget(self.startup_table)
 
         self.refresh_startup_apps()
@@ -380,6 +515,33 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(10)
 
+        # Barra superior de selección de modelo e implementación fácil de plan IA
+        ai_bar = QHBoxLayout()
+        ai_bar.setSpacing(8)
+        self.lbl_model_prefix = QLabel(tr("lbl_model"))
+        self.lbl_model_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600;")
+        self.model_combo = QComboBox()
+        self.model_combo.setToolTip("Modelos disponibles para el proveedor activo. Cambiar aquí lo aplica al instante.")
+        self._populate_model_combo()
+        self.model_combo.currentTextChanged.connect(self._on_model_selected)
+
+        self.btn_ai_config = QPushButton(tr("btn_config_ai"))
+        self.btn_ai_config.setObjectName("secondaryBtn")
+        self.btn_ai_config.setToolTip("Elige proveedor (Gemini/OpenAI/Claude/Groq/Ollama), tu plan y pega tu API Key fácilmente.")
+        self.btn_ai_config.clicked.connect(self.open_ai_config_dialog)
+
+        self.btn_clear_chat = QPushButton(tr("btn_clear_chat"))
+        self.btn_clear_chat.setObjectName("secondaryBtn")
+        self.btn_clear_chat.setToolTip("Borra las burbujas visibles y reinicia el historial de la conversación.")
+        self.btn_clear_chat.clicked.connect(self.clear_chat_conversation)
+
+        ai_bar.addWidget(self.lbl_model_prefix)
+        ai_bar.addWidget(self.model_combo, 1)
+        ai_bar.addWidget(self.btn_ai_config)
+        ai_bar.addWidget(self.btn_clear_chat)
+        layout.addLayout(ai_bar)
+
+        self._chat_chips: list[QPushButton] = []
         chips_row = QHBoxLayout()
         chips_row.setSpacing(8)
         quick_prompts = [
@@ -392,6 +554,7 @@ class MainWindow(QMainWindow):
             chip = QPushButton(label)
             chip.setObjectName("chipBtn")
             chip.clicked.connect(lambda _checked=False, p=prompt: self.send_preset_message(p))
+            self._chat_chips.append(chip)
             chips_row.addWidget(chip)
         chips_row.addStretch(1)
         layout.addLayout(chips_row)
@@ -420,6 +583,174 @@ class MainWindow(QMainWindow):
 
         return page
 
+    def _setup_shortcuts(self) -> None:
+        QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.open_tab(0))
+        QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.open_tab(1))
+        QShortcut(QKeySequence("Ctrl+3"), self, activated=lambda: self.open_tab(2))
+        QShortcut(QKeySequence("Ctrl+4"), self, activated=lambda: self.open_tab(3))
+        QShortcut(QKeySequence("Ctrl+L"), self, activated=lambda: self.open_tab(3))
+        QShortcut(QKeySequence("F5"), self, activated=self._refresh_current_tab)
+
+    def _refresh_current_tab(self) -> None:
+        idx = self.tabs.currentIndex()
+        if idx == 1:
+            self.refresh_startup_apps()
+        elif idx == 2:
+            self.network_tab.refresh_network()
+        else:
+            self.refresh_metrics()
+
+    def _on_theme_changed(self) -> None:
+        key = str(self.theme_combo.currentData() or "purple_orange")
+        save_theme_setting(key)
+        self.settings.app_theme = key
+        self.apply_theme(key)
+
+    def apply_theme(self, theme_key: str, large_font: bool | None = None) -> None:
+        """Aplica una paleta suave a la vista y actualiza estilos y radiales en vivo."""
+        if large_font is not None:
+            self._large_font = large_font
+        self._current_theme = theme_key if theme_key in THEMES else "purple_orange"
+        palette = get_theme(self._current_theme)
+        self.setStyleSheet(build_stylesheet(palette, large_font=self._large_font))
+
+        for gauge in (self.cpu_gauge, self.ram_gauge, self.disk_gauge):
+            gauge.set_palette_colors(
+                card_bg=palette.card,
+                border=palette.border,
+                track=palette.gauge_track,
+                accent=palette.accent,
+                alert=palette.alert,
+                title_color=palette.text_muted,
+                value_color=palette.text,
+                subtitle_color=palette.text_muted,
+            )
+        self._update_ai_badge()
+
+    def toggle_font_scale(self, large: bool) -> None:
+        """Alterna entre tamaño de letra Normal y Grande para mayor accesibilidad."""
+        self.btn_font_scale.setText("A-" if large else "A+")
+        self.apply_theme(self._current_theme, large_font=large)
+
+    def _on_language_changed(self) -> None:
+        code = str(self.lang_combo.currentData() or "es")
+        set_language(code)
+        save_language_setting(code)
+        self.apply_translations()
+
+    def apply_translations(self) -> None:
+        """Aplica el idioma activo en tiempo real sin reiniciar la app."""
+        self.setWindowTitle(tr("window_title"))
+        self.tabs.setTabText(0, tr("tab_dashboard"))
+        self.tabs.setTabText(1, tr("tab_startup"))
+        self.tabs.setTabText(2, tr("tab_network"))
+        self.tabs.setTabText(3, tr("tab_chat"))
+        self.btn_refresh.setText(tr("btn_refresh"))
+        self.btn_dry_clean.setText(tr("btn_dry_clean"))
+        self.btn_clean.setText(tr("btn_clean"))
+        self.btn_optimize.setText(tr("btn_optimize"))
+        self.lbl_model_prefix.setText(tr("lbl_model"))
+        self.btn_ai_config.setText(tr("btn_config_ai"))
+        self.btn_clear_chat.setText(tr("btn_clear_chat"))
+        self.btn_specs.setText(tr("btn_specs"))
+        self.btn_send.setText(tr("btn_send"))
+        self.chat_input.setPlaceholderText(tr("chat_placeholder"))
+        self.status_bar_label.setText(tr("ready"))
+        self.network_tab.apply_translations()
+        self._update_ai_badge()
+
+    def clear_chat_conversation(self) -> None:
+        self.chat_feed.clear_messages()
+        self.chat_engine.history.clear()
+        self.chat_feed.add_message(
+            "PC Assistant",
+            "Conversación reiniciada. ¿En qué te ayudo ahora?",
+            is_user=False,
+        )
+        self.status_bar_label.setText("Historial del chat limpiado.")
+
+    def _toggle_ai_pulse(self) -> None:
+        self._ai_pulse_state = not self._ai_pulse_state
+        if self._ai_pulse_state:
+            self.btn_header_ai_plan.setStyleSheet(
+                "QPushButton { background-color: #ffb36b; color: #180f28; border: 2px solid #fff7ef; "
+                "border-radius: 12px; padding: 6px 14px; font-size: 12.5px; font-weight: 800; }"
+            )
+        else:
+            self.btn_header_ai_plan.setStyleSheet(
+                "QPushButton { background-color: #2e1e4a; color: #ffd8b3; border: 2px solid #ffb36b; "
+                "border-radius: 12px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; }"
+            )
+
+    def _update_ai_badge(self) -> None:
+        if self.chat_engine.is_ai_ready():
+            self._ai_pulse_timer.stop()
+            self.ai_badge.setText(f"● {self.settings.ai_provider.capitalize()} · {self.settings.ai_model}")
+            self.ai_badge.setStyleSheet(
+                "background-color: #1f2e29; color: #a7f3d0; border: 1px solid #2f5c43; "
+                "border-radius: 12px; padding: 5px 12px; font-size: 12px; font-weight: 700;"
+            )
+            self.btn_header_ai_plan.setText(tr("btn_ai_plan"))
+            self.btn_header_ai_plan.setStyleSheet(
+                "QPushButton { background-color: #24193b; color: #f3ecff; border: 1px solid #3e2c64; "
+                "border-radius: 12px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; }"
+                "QPushButton:hover { background-color: #312250; border-color: #ffb36b; }"
+            )
+            self.btn_env_check.setText(tr("btn_env_ok"))
+        else:
+            self.ai_badge.setText(tr("badge_no_ai"))
+            self.ai_badge.setStyleSheet(
+                "background-color: #3b1e36; color: #ffd8b3; border: 1px solid #ffb36b; "
+                "border-radius: 12px; padding: 5px 12px; font-size: 12px; font-weight: 700;"
+            )
+            self.btn_header_ai_plan.setText(tr("btn_ai_activate"))
+            self.btn_env_check.setText(tr("btn_env_warn"))
+            self._ai_pulse_state = False
+            self._toggle_ai_pulse()
+            self._ai_pulse_timer.start()
+
+    def _populate_model_combo(self) -> None:
+        models = discover_available_models(self.settings, query_remote=False)
+        self.model_combo.blockSignals(True)
+        self.model_combo.clear()
+        self.model_combo.addItems(models)
+        self.model_combo.setCurrentText(self.settings.ai_model)
+        self.model_combo.blockSignals(False)
+
+    def _on_model_selected(self, model_name: str) -> None:
+        clean = model_name.strip()
+        if not clean or clean == self.settings.ai_model:
+            return
+        save_ai_settings(
+            provider=self.settings.ai_provider,
+            model=clean,
+            api_key=get_provider_api_key(self.settings),
+            base_url=self.settings.ai_base_url,
+        )
+        self.settings = get_settings()
+        self.chat_engine.reconfigure(self.settings)
+        self._update_ai_badge()
+        self.status_bar_label.setText(f"Modelo IA cambiado a {clean}.")
+
+    def open_specs_dialog(self) -> None:
+        dlg = SystemSpecsDialog(main_window=self, auto_load=True, parent=self)
+        dlg.exec()
+
+    def open_env_check_dialog(self) -> None:
+        dlg = EnvironmentCheckDialog(main_window=self, parent=self)
+        dlg.exec()
+
+    def open_ai_config_dialog(self) -> None:
+        dlg = AIConfigDialog(settings=self.settings, parent=self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self.settings = get_settings()
+            self.chat_engine.reconfigure(self.settings)
+            self._populate_model_combo()
+            self._update_ai_badge()
+            self.status_bar_label.setText(
+                f"Configuración IA actualizada: {self.settings.ai_provider} · {self.settings.ai_model}"
+            )
+
     def start_monitoring(self) -> None:
         self.refresh_metrics()
         self._refresh_timer.start()
@@ -435,6 +766,8 @@ class MainWindow(QMainWindow):
         if index == 1:
             self.refresh_startup_apps()
         elif index == 2:
+            self.network_tab.refresh_network()
+        elif index == 3:
             self.chat_input.setFocus()
 
     def _track_worker(self, worker: object) -> None:
@@ -486,12 +819,15 @@ class MainWindow(QMainWindow):
         for row, app in enumerate(items):
             self.startup_table.setRowHeight(row, 42)
             self.startup_table.setItem(row, 0, QTableWidgetItem(app.name))
-            status_item = QTableWidgetItem("Activa" if app.enabled else "Desactivada")
+            status_item = QTableWidgetItem("● Activa" if app.enabled else "○ Desactivada")
             self.startup_table.setItem(row, 1, status_item)
             self.startup_table.setItem(row, 2, QTableWidgetItem(app.command))
 
             btn = QPushButton("Desactivar" if app.enabled else "Activar")
             btn.setObjectName("disableBtn" if app.enabled else "enableBtn")
+            btn.setAccessibleName(
+                f"{'Desactivar' if app.enabled else 'Activar'} {app.name} en el inicio de Windows"
+            )
             target_enable = not app.enabled
             btn.clicked.connect(
                 lambda _checked=False, name=app.name, en=target_enable: self.toggle_startup_app(name, en)
@@ -527,7 +863,15 @@ class MainWindow(QMainWindow):
     def run_cleanup(self, dry_run: bool = True) -> None:
         self.btn_clean.setEnabled(False)
         self.btn_dry_clean.setEnabled(False)
-        mode_text = "escaneando temporales (dry-run)..." if dry_run else "limpiando temporales seguros..."
+        if dry_run:
+            self.btn_dry_clean.setText("Escaneando...")
+            banner_msg = "Escaneando archivos temporales seguros..."
+            mode_text = "escaneando temporales (dry-run)..."
+        else:
+            self.btn_clean.setText("Limpiando...")
+            banner_msg = "Limpiando archivos temporales seguros..."
+            mode_text = "limpiando temporales seguros..."
+        self.dashboard_loader.start(banner_msg)
         self.status_bar_label.setText(f"Ejecutando: {mode_text}")
 
         worker = CleanupWorker(self.settings, self.policy, dry_run=dry_run)
@@ -537,8 +881,11 @@ class MainWindow(QMainWindow):
         worker.start()
 
     def _on_cleanup_done(self, result: CleanupResult) -> None:
+        self.dashboard_loader.stop()
         self.btn_clean.setEnabled(True)
         self.btn_dry_clean.setEnabled(True)
+        self.btn_dry_clean.setText("Vista previa limpieza")
+        self.btn_clean.setText("Limpiar temporales")
         mb = round(result.bytes_freed / (1024**2), 2)
         prefix = "Vista previa" if result.dry_run else "Limpieza completada"
         msg = f"{prefix}: {len(result.deleted_files)} archivo(s), {mb} MB (omitidos: {len(result.skipped_files)})."
@@ -549,13 +896,16 @@ class MainWindow(QMainWindow):
             self.refresh_metrics()
 
     def _on_cleanup_error(self, err: str) -> None:
+        self.dashboard_loader.stop()
         self.btn_clean.setEnabled(True)
         self.btn_dry_clean.setEnabled(True)
+        self.btn_dry_clean.setText("Vista previa limpieza")
+        self.btn_clean.setText("Limpiar temporales")
         self.status_bar_label.setText(f"Error en limpieza: {err}")
 
     def ask_software_optimization(self) -> None:
         """Abre el chat y pide un análisis de optimización y alternativas ligeras."""
-        self.open_tab(2)
+        self.open_tab(3)
         self.send_preset_message(
             "Analiza las aplicaciones que más consumen ahora en mi PC y sugiéreme cómo optimizarlas "
             "(juegos, Discord, Chrome u otras) y si existen alternativas más ligeras."
@@ -571,7 +921,12 @@ class MainWindow(QMainWindow):
             return
         self.chat_input.clear()
         self.chat_feed.add_message("Tú", text, is_user=True)
+        self.chat_feed.show_typing("Pensando")
+        self.chat_input.setEnabled(False)
         self.btn_send.setEnabled(False)
+        for chip in self._chat_chips:
+            chip.setEnabled(False)
+        self.btn_send.setText("Pensando...")
         self.status_bar_label.setText("Pensando...")
 
         worker = ChatWorker(text, self.chat_engine)
@@ -581,7 +936,13 @@ class MainWindow(QMainWindow):
         worker.start()
 
     def _on_chat_reply(self, reply: ChatResponse) -> None:
+        self.chat_feed.hide_typing()
         self.btn_send.setEnabled(True)
+        for chip in self._chat_chips:
+            chip.setEnabled(True)
+        self.btn_send.setText("Enviar")
+        self.chat_input.setEnabled(True)
+        self.chat_input.setFocus()
         self.status_bar_label.setText("Listo.")
         self.chat_feed.add_message("PC Assistant", reply.text, is_user=False)
 
@@ -602,19 +963,55 @@ class MainWindow(QMainWindow):
                 self.chat_feed.add_message("PC Assistant", "Acción cancelada por el usuario.", is_user=False)
 
     def _on_chat_error(self, err: str) -> None:
+        self.chat_feed.hide_typing()
         self.btn_send.setEnabled(True)
+        for chip in self._chat_chips:
+            chip.setEnabled(True)
+        self.btn_send.setText("Enviar")
+        self.chat_input.setEnabled(True)
+        self.chat_input.setFocus()
         self.status_bar_label.setText("Error en el chat.")
         self.chat_feed.add_message("PC Assistant", f"Error: {err}", is_user=False)
 
     def prepare_for_quit(self) -> None:
         self._force_quit = True
+        self._ai_pulse_timer.stop()
+        self.chat_feed.hide_typing()
         self.stop_monitoring()
+        self.network_tab.shutdown_workers()
+        for worker in list(self._workers):
+            if hasattr(worker, "isRunning") and worker.isRunning():  # type: ignore[attr-defined]
+                worker.requestInterruption()  # type: ignore[attr-defined]
+                worker.wait(500)  # type: ignore[attr-defined]
         self.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.minimize_to_tray and not self._force_quit:
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setWindowTitle("Cerrar PC Assistant")
+            box.setText(
+                "¿Quieres cerrar PC Assistant por completo o dejarlo minimizado en la bandeja del sistema?"
+            )
+            btn_quit = box.addButton("Cerrar completamente", QMessageBox.ButtonRole.AcceptRole)
+            btn_tray = box.addButton("Minimizar a la bandeja", QMessageBox.ButtonRole.ActionRole)
+            btn_cancel = box.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+            box.setDefaultButton(btn_cancel)
+            box.exec()
+
+            clicked = box.clickedButton()
+            if clicked == btn_quit:
+                self._force_quit = True
+                self.chat_feed.hide_typing()
+                self.stop_monitoring()
+                event.accept()
+                self.quit_requested.emit()
+                return
+            if clicked == btn_tray:
+                event.ignore()
+                self.hide()
+                return
             event.ignore()
-            self.hide()
             return
         self.stop_monitoring()
         event.accept()

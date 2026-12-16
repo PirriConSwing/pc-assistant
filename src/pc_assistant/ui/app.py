@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from pc_assistant.config import get_settings
@@ -30,6 +31,8 @@ def run_desktop_app(start_minimized: bool = False) -> int:
     window.start_monitoring()
     if not start_minimized:
         window.show()
+        if not window.chat_engine.is_ai_ready():
+            QTimer.singleShot(350, window.open_env_check_dialog)
 
     return app.exec()
 

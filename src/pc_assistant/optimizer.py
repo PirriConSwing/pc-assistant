@@ -69,7 +69,8 @@ SOFTWARE_PLAYBOOK: tuple[SoftwareOptimizationTip, ...] = (
         process_keywords=("steam.exe", "epicgameslauncher.exe", "riotclientservices.exe"),
         optimizations=(
             "Activa Modo de juego de Windows y cierra navegadores/Discord Electron o pon Discord en web antes de jugar.",
-            "Mantén ThrottleStop activo para evitar thermal throttling en el i7-9750H y limita FPS al refresco del monitor para bajar calor y consumo.",
+            "Si usas undervolt (ThrottleStop/XTU), mantenlo activo para evitar thermal throttling "
+            "y limita los FPS al refresco de tu monitor para bajar calor y consumo.",
             "Desactiva superposiciones duplicadas (GeForce Experience / Discord / Steam Overlay) si no las usas.",
         ),
         lighter_alternatives=(

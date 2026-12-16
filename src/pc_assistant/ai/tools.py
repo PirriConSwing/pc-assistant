@@ -16,6 +16,15 @@ from pc_assistant.actions import (
 from pc_assistant.cleaner import execute_safe_cleanup, plan_safe_cleanup
 from pc_assistant.config import Settings
 from pc_assistant.monitor import collect_snapshot, format_snapshot_text
+from pc_assistant.network.devices import scan_lan_devices
+from pc_assistant.network.monitor import collect_network_snapshot, scan_wifi_channels
+from pc_assistant.network.optimizer import (
+    benchmark_dns,
+    flush_dns,
+    plan_change_dns,
+    plan_nic_gaming_optimization,
+)
+from pc_assistant.network.router_adapter import plan_toggle_device_block
 from pc_assistant.optimizer import analyze_software_optimization
 from pc_assistant.policy import ActionPlan, PolicyEngine, RiskLevel
 
@@ -58,6 +67,66 @@ class AssistantToolkit:
             return f"BLOQUEADO POR SEGURIDAD: {plan.summary}."
         self.pending_plan = plan
         return f"Plan creado (requiere confirmación del usuario en pantalla): {plan.summary}."
+
+    def get_network_diagnostics(self) -> str:
+        """Diagnostica la red actual: adaptador, IP, router, ping 2 saltos, procesos activos y cuello de botella."""
+        snap = collect_network_snapshot(include_ping=True)
+        procs = ", ".join(f"{p.name}({p.connections})" for p in snap.top_network_processes[:5]) or "ninguno"
+        return (
+            f"Adaptador: {snap.adapter_name} ({snap.link_speed}) | IP: {snap.local_ip} | Router: {snap.gateway_ip}\n"
+            f"Tráfico actual: bajada {snap.download_mbps} Mbps, subida {snap.upload_mbps} Mbps\n"
+            f"Diagnóstico: {snap.bottleneck_diagnosis}\n"
+            f"Procesos con más conexiones: {procs}"
+        )
+
+    def scan_lan_devices_tool(self) -> str:
+        """Lista los dispositivos conectados actualmente en la red local (ARP + escaneo rápido)."""
+        devices = scan_lan_devices(active_sweep=False)
+        if not devices:
+            return "No se detectaron dispositivos en la tabla local."
+        return "\n".join(
+            f"- {d.alias or d.hostname or d.ip} ({d.ip}, {d.mac}, {d.vendor})"
+            for d in devices[:20]
+        )
+
+    def scan_wifi_channels_tool(self) -> str:
+        """Analiza canales Wi-Fi cercanos y sugiere los menos saturados."""
+        res = scan_wifi_channels()
+        return res.message
+
+    def benchmark_dns_tool(self) -> str:
+        """Compara la latencia de Cloudflare, Google y Quad9 desde este PC."""
+        entries = benchmark_dns()
+        return "\n".join(
+            f"- {e.name} ({e.primary}): {e.latency_ms} ms" if e.latency_ms is not None else f"- {e.name}: sin respuesta"
+            for e in entries
+        )
+
+    def run_flush_dns(self) -> str:
+        """Vacía la caché DNS de Windows (acción segura)."""
+        return flush_dns(self.policy)
+
+    def propose_nic_gaming_optimization(self) -> str:
+        """Propone desactivar modos de ahorro de energía en la tarjeta de red activa con backup y confirmación."""
+        plan = plan_nic_gaming_optimization()
+        if plan.risk_level == RiskLevel.READ_ONLY:
+            return plan.summary
+        self.pending_plan = plan
+        return f"Plan creado (requiere confirmación y UAC): {plan.summary}. Cambios: {', '.join(plan.affected_items)}."
+
+    def propose_change_dns(self, primary: str = "1.1.1.1", secondary: str = "1.0.0.1") -> str:
+        """Propone cambiar los servidores DNS del adaptador activo con backup reversible y confirmación."""
+        plan = plan_change_dns(primary=primary, secondary=secondary)
+        self.pending_plan = plan
+        return f"Plan creado (requiere confirmación y UAC): {plan.summary}."
+
+    def propose_block_lan_device(self, mac: str, block: bool = True) -> str:
+        """Propone pausar o desbloquear un dispositivo de la LAN en el router (protege este PC y el router)."""
+        plan = plan_toggle_device_block(mac=mac, block=block, policy_engine=self.policy)
+        if plan.risk_level == RiskLevel.BLOCKED:
+            return f"BLOQUEADO POR SEGURIDAD: {plan.summary}"
+        self.pending_plan = plan
+        return f"Plan creado (requiere confirmación en pantalla): {plan.summary}."
 
     def preview_safe_cleanup(self, min_age_hours: int = 24) -> str:
         """Simula (dry-run) cuántos archivos y MB se liberarían limpiando temporales seguros sin borrar nada."""
@@ -112,9 +181,17 @@ class AssistantToolkit:
             self.get_system_status,
             self.get_startup_apps,
             self.get_software_optimization_advice,
+            self.get_network_diagnostics,
+            self.scan_lan_devices_tool,
+            self.scan_wifi_channels_tool,
+            self.benchmark_dns_tool,
+            self.run_flush_dns,
             self.preview_safe_cleanup,
             self.run_safe_cleanup,
             self.propose_organize_folder,
             self.propose_kill_process,
             self.propose_toggle_startup_app,
+            self.propose_nic_gaming_optimization,
+            self.propose_change_dns,
+            self.propose_block_lan_device,
         ]

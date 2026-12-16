@@ -30,6 +30,13 @@ class HybridAssistantEngine:
         """Indica si el proveedor de IA en la nube está configurado con API key."""
         return self.provider.is_configured()
 
+    def reconfigure(self, settings: Settings) -> None:
+        """Recarga proveedor, modelo y herramientas en caliente sin reiniciar la app."""
+        self.settings = settings
+        self.provider = build_provider(settings)
+        self.toolkit = AssistantToolkit(settings=settings, policy=self.policy)
+        self.history.clear()
+
     def ask(self, message: str) -> ChatResponse:
         """Procesa una consulta usando fast-path local o el proveedor de IA configurado."""
         raw = message.strip()

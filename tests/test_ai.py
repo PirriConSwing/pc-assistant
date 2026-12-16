@@ -3,9 +3,15 @@
 from pathlib import Path
 
 from pc_assistant.ai.engine import HybridAssistantEngine
-from pc_assistant.ai.provider import GeminiProvider, UnconfiguredProvider, build_provider
+from pc_assistant.ai.provider import (
+    ClaudeProvider,
+    GeminiProvider,
+    OpenAIProvider,
+    build_provider,
+    discover_available_models,
+)
 from pc_assistant.ai.tools import AssistantToolkit
-from pc_assistant.config import Settings
+from pc_assistant.config import Settings, save_ai_settings
 from pc_assistant.policy import PolicyEngine, RiskLevel
 
 
@@ -36,9 +42,28 @@ def test_build_provider_selects_gemini_by_default() -> None:
     assert isinstance(provider, GeminiProvider)
     assert provider.is_configured() is True
 
-    unconfigured = build_provider(Settings(ai_provider="openai"))
-    assert isinstance(unconfigured, UnconfiguredProvider)
-    assert unconfigured.is_configured() is False
+    openai_p = build_provider(Settings(ai_provider="openai", openai_api_key=""))
+    assert isinstance(openai_p, OpenAIProvider)
+    assert openai_p.is_configured() is False
+
+    claude_p = build_provider(Settings(ai_provider="claude", anthropic_api_key="sk-ant-test"))
+    assert isinstance(claude_p, ClaudeProvider)
+    assert claude_p.is_configured() is True
+
+
+def test_save_ai_settings_and_discover_models(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("CPU_ALERT_THRESHOLD=80.0\nAI_PROVIDER=gemini\n", encoding="utf-8")
+
+    save_ai_settings(provider="openai", model="gpt-4o-mini", api_key="sk-test", env_path=env_file)
+    content = env_file.read_text(encoding="utf-8")
+    assert "CPU_ALERT_THRESHOLD=80.0" in content
+    assert "AI_PROVIDER=openai" in content
+    assert "AI_MODEL=gpt-4o-mini" in content
+    assert "OPENAI_API_KEY=sk-test" in content
+
+    models = discover_available_models(Settings(ai_provider="gemini", gemini_api_key=""), query_remote=False)
+    assert "gemini-3.5-flash-lite" in models
 
 
 def test_hybrid_engine_falls_back_gracefully_without_api_key() -> None:

@@ -10,10 +10,13 @@ from PySide6.QtWidgets import QApplication
 
 from pc_assistant.actions import StartupApp
 from pc_assistant.config import Settings
+from pc_assistant.i18n import get_language, set_language
 from pc_assistant.monitor import DiskInfo, ProcessInfo, SystemSnapshot
 from pc_assistant.policy import PolicyEngine
+from pc_assistant.ui.env_check_dialog import EnvironmentCheckDialog
 from pc_assistant.ui.main_window import MainWindow
 from pc_assistant.ui.tray import AssistantTray, create_tray_icon
+from pc_assistant.ui.widgets import render_markdown_to_html
 
 
 def _get_app() -> QApplication:
@@ -62,13 +65,99 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
         ]
     )
     assert window.startup_table.rowCount() == 2
-    assert window.startup_table.item(0, 1).text() == "Activa"
-    assert window.startup_table.item(1, 1).text() == "Desactivada"
+    assert "Activa" in window.startup_table.item(0, 1).text()
+    assert "Desactivada" in window.startup_table.item(1, 1).text()
+    assert "22%" in window.cpu_gauge.accessibleDescription()
+    assert window.minimumWidth() >= 820
+    assert window.minimumHeight() >= 600
 
-    # Burbujas de chat diferenciadas
+    # Burbujas de chat diferenciadas y burbuja animada de carga
     initial_count = window.chat_feed.message_count
-    window.chat_feed.add_message("Tú", "Hola", is_user=True)
-    window.chat_feed.add_message("PC Assistant", "Respuesta", is_user=False)
-    assert window.chat_feed.message_count == initial_count + 2
+    window.chat_feed.show_typing("Pensando")
+    assert window.chat_feed._typing_container is not None
+    assert window.chat_feed.message_count == initial_count
+    window.chat_feed.hide_typing()
+    assert window.chat_feed._typing_container is None
 
+    # Banner animado de carga en panel principal
+    assert window.dashboard_loader.isHidden() is True
+    window.dashboard_loader.start("Escaneando...")
+    assert window.dashboard_loader.isHidden() is False
+    window.dashboard_loader.stop()
+    assert window.dashboard_loader.isHidden() is True
+
+    window.chat_feed.add_message("Tú", "Hola", is_user=True)
+    window.chat_feed.add_message(
+        "PC Assistant",
+        "# Diagnóstico\n\n**Estado**: OK con `python`\n\n| Recurso | Uso |\n| :--- | :--- |\n| CPU | 22% |",
+        is_user=False,
+    )
+    assert window.chat_feed.message_count == initial_count + 2
+    assert window.model_combo.count() >= 1
+    assert hasattr(window, "btn_ai_config")
+    assert hasattr(window, "ai_badge")
+
+    html = render_markdown_to_html("# Título\n\n**negrita** y `code`\n\n| A | B |\n|---|---|\n| 1 | 2 |")
+    assert "<h1>" in html
+    assert "<strong>negrita</strong>" in html
+    assert "<code>code</code>" in html
+    assert "<table>" in html
+
+    window.clear_chat_conversation()
+    assert window.chat_feed.message_count == 1
+
+    assert hasattr(window, "quit_requested")
+    assert hasattr(window, "btn_header_ai_plan")
+    assert hasattr(window, "lang_combo")
+    assert window.proc_table.horizontalHeader().stretchLastSection() is False
+    assert window.startup_table.horizontalHeader().stretchLastSection() is False
+    assert len(window._chat_chips) >= 4
+
+    prev_lang = get_language()
+    try:
+        set_language("en")
+        window.apply_translations()
+        assert window.tabs.tabText(0) == "System Dashboard"
+        set_language("es")
+        window.apply_translations()
+        assert window.tabs.tabText(0) == "Panel del Sistema"
+    finally:
+        set_language(prev_lang)
+        window.apply_translations()
+
+    window.btn_font_scale.setChecked(True)
+    assert window.btn_font_scale.text() == "A-"
+    window.btn_font_scale.setChecked(False)
+    assert window.btn_font_scale.text() == "A+"
+
+    window.prepare_for_quit()
+    assert window._force_quit is True
+    assert window._ai_pulse_timer.isActive() is False
+
+
+def test_header_ai_plan_pulses_when_no_api_key_is_configured() -> None:
+    _get_app()
+    no_ai_settings = Settings(ai_provider="gemini", gemini_api_key="")
+    window = MainWindow(settings=no_ai_settings, policy=PolicyEngine(True), minimize_to_tray=False)
+
+    assert "Sin IA" in window.ai_badge.text()
+    assert "Activar Plan IA" in window.btn_header_ai_plan.text()
+    assert "Entorno" in window.btn_env_check.text()
+    assert window._ai_pulse_timer.isActive() is True
+
+    dlg = EnvironmentCheckDialog(main_window=window)
+    assert "Faltan ajustes recomendados" in dlg.summary_banner.text()
+    assert len(dlg.build_checks()) == 5
+
+    window.prepare_for_quit()
+    assert window._ai_pulse_timer.isActive() is False
+
+
+def test_environment_check_dialog_shows_all_ready_when_ai_configured() -> None:
+    _get_app()
+    ready_settings = Settings(ai_provider="gemini", gemini_api_key="test-key")
+    window = MainWindow(settings=ready_settings, policy=PolicyEngine(True), minimize_to_tray=False)
+
+    dlg = EnvironmentCheckDialog(main_window=window)
+    assert "Todo listo" in dlg.summary_banner.text()
     window.prepare_for_quit()
