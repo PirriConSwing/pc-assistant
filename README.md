@@ -60,7 +60,7 @@
 
 #### Option B — Run from Source (Developers)
 ```powershell
-git clone <YOUR_REPO_URL>
+git clone https://github.com/PirriConSwing/pc-assistant.git
 cd pc-assistant
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -127,7 +127,7 @@ pytest -v
 
 #### Opción B — Desde código fuente (Desarrolladores)
 ```powershell
-git clone <TU_URL_DEL_REPO>
+git clone https://github.com/PirriConSwing/pc-assistant.git
 cd pc-assistant
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

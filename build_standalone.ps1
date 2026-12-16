@@ -1,6 +1,6 @@
 ﻿# Script reproducible para generar la versión standalone portable de PC Assistant
 param(
-    [string]$Version = "0.7.0"
+    [string]$Version = "0.8.0"
 )
 $ErrorActionPreference = "Stop"
 
