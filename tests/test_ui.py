@@ -28,7 +28,7 @@ def _get_app() -> QApplication:
 
 def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None:
     app = _get_app()
-    settings = Settings()
+    settings = Settings(app_language="es")
     policy = PolicyEngine(auto_execute_safe=True)
 
     window = MainWindow(settings=settings, policy=policy, minimize_to_tray=False)
@@ -146,7 +146,7 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
 
 def test_header_ai_plan_pulses_when_no_api_key_is_configured() -> None:
     _get_app()
-    no_ai_settings = Settings(ai_provider="gemini", gemini_api_key="")
+    no_ai_settings = Settings(app_language="es", ai_provider="gemini", gemini_api_key="")
     window = MainWindow(settings=no_ai_settings, policy=PolicyEngine(True), minimize_to_tray=False)
 
     assert "Sin IA" in window.ai_badge.text()
@@ -164,7 +164,7 @@ def test_header_ai_plan_pulses_when_no_api_key_is_configured() -> None:
 
 def test_environment_check_dialog_shows_all_ready_when_ai_configured() -> None:
     _get_app()
-    ready_settings = Settings(ai_provider="gemini", gemini_api_key="test-key")
+    ready_settings = Settings(app_language="es", ai_provider="gemini", gemini_api_key="test-key")
     window = MainWindow(settings=ready_settings, policy=PolicyEngine(True), minimize_to_tray=False)
 
     dlg = EnvironmentCheckDialog(main_window=window)
