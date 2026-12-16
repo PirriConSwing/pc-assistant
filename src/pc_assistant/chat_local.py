@@ -15,6 +15,7 @@ from pc_assistant.actions import (
 from pc_assistant.cleaner import execute_safe_cleanup, plan_safe_cleanup
 from pc_assistant.config import Settings
 from pc_assistant.monitor import collect_snapshot, format_snapshot_text
+from pc_assistant.network.monitor import collect_network_snapshot
 from pc_assistant.network.optimizer import (
     execute_change_dns,
     execute_nic_gaming_optimization,
@@ -24,6 +25,7 @@ from pc_assistant.network.router_adapter import (
     build_configured_router_adapter,
     execute_toggle_device_block,
 )
+from pc_assistant.optimizer import analyze_software_optimization
 from pc_assistant.policy import ActionPlan, PolicyEngine
 
 
@@ -79,6 +81,22 @@ def handle_local_message(
         return ChatResponse(
             text=f"{plan.summary}\n{preview}\n\nConfirma en el cuadro de diálogo para ejecutar.",
             pending_plan=plan,
+        )
+
+    if any(k in lower for k in ("optimiz", "alternativ", "liger", "juego", "gaming", "chrome", "discord")):
+        return ChatResponse(text=analyze_software_optimization())
+
+    if any(k in lower for k in ("red", "network", "ping", "latencia", "wifi", "internet", "router")):
+        net = collect_network_snapshot(include_ping=True)
+        procs = ", ".join(f"{p.name}({p.connections})" for p in net.top_network_processes[:5]) or "ninguno"
+        return ChatResponse(
+            text=(
+                f"Diagnóstico de red ({net.adapter_name}, {net.link_speed}):\n"
+                f"• IP local: {net.local_ip} | Router: {net.gateway_ip}\n"
+                f"• Tráfico: bajada {net.download_mbps} Mbps / subida {net.upload_mbps} Mbps\n"
+                f"• Estado: {net.bottleneck_diagnosis}\n"
+                f"• Procesos con más conexiones: {procs}"
+            )
         )
 
     if any(k in lower for k in ("estado", "status", "cpu", "ram", "disco", "rendimiento")):

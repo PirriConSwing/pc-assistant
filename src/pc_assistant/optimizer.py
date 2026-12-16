@@ -80,11 +80,11 @@ SOFTWARE_PLAYBOOK: tuple[SoftwareOptimizationTip, ...] = (
 )
 
 
-def analyze_software_optimization(focus_app: str = "") -> str:
+def analyze_software_optimization(focus_app: str | None = "") -> str:
     """Analiza los procesos activos y devuelve recomendaciones prácticas y alternativas ligeras."""
     snap = collect_snapshot(top_n=12, cpu_interval=0.1)
     running_names = {p.name.lower() for p in snap.top_memory_processes}
-    focus_lower = focus_app.strip().lower()
+    focus_lower = (focus_app or "").strip().lower()
 
     matched: list[SoftwareOptimizationTip] = []
     for tip in SOFTWARE_PLAYBOOK:

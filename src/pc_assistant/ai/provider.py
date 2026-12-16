@@ -113,7 +113,11 @@ class GeminiProvider:
         toolkit: AssistantToolkit,
     ) -> str:
         chat = self._get_chat(toolkit)
-        response = chat.send_message(message)
+        try:
+            response = chat.send_message(message)
+        except Exception:
+            self._chat = None
+            raise
         return (response.text or "").strip() or "No recibí respuesta textual del modelo."
 
 
