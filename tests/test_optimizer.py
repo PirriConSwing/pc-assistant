@@ -24,3 +24,6 @@ def test_analyze_software_optimization_returns_actionable_advice() -> None:
     advice_discord = analyze_software_optimization(focus_app="discord")
     assert "Discord" in advice_discord
     assert "Vesktop" in advice_discord
+
+    advice_none = analyze_software_optimization(focus_app=None)
+    assert "Estado actual:" in advice_none

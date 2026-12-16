@@ -56,9 +56,9 @@ class AssistantToolkit:
             for app in apps
         )
 
-    def get_software_optimization_advice(self, focus_app: str = "") -> str:
+    def get_software_optimization_advice(self, focus_app: str | None = "") -> str:
         """Analiza procesos pesados activos y devuelve ajustes concretos y alternativas más ligeras (Chrome, Discord, juegos, etc.)."""
-        return analyze_software_optimization(focus_app=focus_app)
+        return analyze_software_optimization(focus_app=focus_app or "")
 
     def propose_toggle_startup_app(self, app_name: str, enable: bool) -> str:
         """Prepara un plan dry-run para activar o desactivar una app del inicio de Windows. Requiere confirmación en pantalla."""

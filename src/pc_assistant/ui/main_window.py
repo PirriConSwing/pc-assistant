@@ -541,10 +541,10 @@ class MainWindow(QMainWindow):
         chips_grid = QGridLayout()
         chips_grid.setSpacing(6)
         quick_prompts = [
-            ("Optimizar Chrome/Discord", "Analiza mis apps activas y dime cómo reducir el consumo de Chrome y Discord y si hay alternativas más ligeras."),
-            ("Optimizar para juegos", "Dame ajustes concretos para que mis juegos rindan mejor y consuman lo mínimo respetando mi undervolt."),
-            ("Alternativas ligeras", "¿Qué aplicaciones de las que uso tienen alternativas más ligeras que hagan lo mismo con menos RAM?"),
             ("Estado del PC", "estado"),
+            ("Optimizar apps activas", "Analiza las aplicaciones activas que más consumen en mi PC y sugiéreme cómo optimizarlas."),
+            ("Optimizar para juegos", "Dame ajustes concretos para que mis juegos rindan mejor y consuman lo mínimo respetando mi configuración térmica."),
+            ("Diagnóstico de red", "Haz un diagnóstico rápido de mi red (latencia al router, Internet y procesos con más conexiones) y dime si hay algún cuello de botella."),
         ]
         for idx, (label, prompt) in enumerate(quick_prompts):
             chip = QPushButton(label)
