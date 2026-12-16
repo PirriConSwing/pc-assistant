@@ -295,7 +295,7 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
         self.setMinimumSize(820, 600)
-        self.resize(940, 670)
+        self.resize(1040, 700)
 
         self._ai_pulse_state = False
         self._ai_pulse_timer = QTimer(self)
@@ -537,32 +537,6 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
 
-        # Barra superior de selección de modelo e implementación fácil de plan IA
-        ai_bar = QHBoxLayout()
-        ai_bar.setSpacing(6)
-        self.lbl_model_prefix = QLabel(tr("lbl_model"))
-        self.lbl_model_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600; background: transparent;")
-        self.model_combo = QComboBox()
-        self.model_combo.setToolTip("Modelos disponibles para el proveedor activo. Cambiar aquí lo aplica al instante.")
-        self._populate_model_combo()
-        self.model_combo.currentTextChanged.connect(self._on_model_selected)
-
-        self.btn_ai_config = QPushButton(tr("btn_config_ai"))
-        self.btn_ai_config.setObjectName("secondaryBtn")
-        self.btn_ai_config.setToolTip("Elige proveedor (Gemini/OpenAI/Claude/Groq/Ollama), tu plan y pega tu API Key fácilmente.")
-        self.btn_ai_config.clicked.connect(self.open_ai_config_dialog)
-
-        self.btn_clear_chat = QPushButton(tr("btn_clear_chat"))
-        self.btn_clear_chat.setObjectName("secondaryBtn")
-        self.btn_clear_chat.setToolTip("Borra las burbujas visibles y reinicia el historial de la conversación.")
-        self.btn_clear_chat.clicked.connect(self.clear_chat_conversation)
-
-        ai_bar.addWidget(self.lbl_model_prefix)
-        ai_bar.addWidget(self.model_combo, 1)
-        ai_bar.addWidget(self.btn_ai_config)
-        ai_bar.addWidget(self.btn_clear_chat)
-        layout.addLayout(ai_bar)
-
         self._chat_chips: list[QPushButton] = []
         chips_grid = QGridLayout()
         chips_grid.setSpacing(6)
@@ -589,6 +563,13 @@ class MainWindow(QMainWindow):
         )
         layout.addWidget(self.chat_feed, 1)
 
+        # Compositor inferior: entrada de mensaje + barra discreta de modelo y acciones de IA
+        self.chat_composer = QFrame()
+        self.chat_composer.setObjectName("chatComposer")
+        composer_layout = QVBoxLayout(self.chat_composer)
+        composer_layout.setContentsMargins(8, 8, 8, 6)
+        composer_layout.setSpacing(6)
+
         input_row = QHBoxLayout()
         input_row.setSpacing(8)
         self.chat_input = QLineEdit()
@@ -600,8 +581,35 @@ class MainWindow(QMainWindow):
 
         input_row.addWidget(self.chat_input, 1)
         input_row.addWidget(self.btn_send)
-        layout.addLayout(input_row)
+        composer_layout.addLayout(input_row)
 
+        ai_footer = QHBoxLayout()
+        ai_footer.setSpacing(6)
+        self.lbl_model_prefix = QLabel(tr("lbl_model"))
+        self.lbl_model_prefix.setObjectName("chatModelLabel")
+        self.model_combo = QComboBox()
+        self.model_combo.setObjectName("chatModelCombo")
+        self.model_combo.setToolTip("Modelos disponibles para el proveedor activo. Cambiar aquí lo aplica al instante.")
+        self._populate_model_combo()
+        self.model_combo.currentTextChanged.connect(self._on_model_selected)
+
+        self.btn_ai_config = QPushButton(tr("btn_config_ai"))
+        self.btn_ai_config.setObjectName("chatMiniBtn")
+        self.btn_ai_config.setToolTip("Elige proveedor (Gemini/OpenAI/Claude/Groq/Ollama), tu plan y pega tu API Key fácilmente.")
+        self.btn_ai_config.clicked.connect(self.open_ai_config_dialog)
+
+        self.btn_clear_chat = QPushButton(tr("btn_clear_chat"))
+        self.btn_clear_chat.setObjectName("chatMiniBtn")
+        self.btn_clear_chat.setToolTip("Borra las burbujas visibles y reinicia el historial de la conversación.")
+        self.btn_clear_chat.clicked.connect(self.clear_chat_conversation)
+
+        ai_footer.addWidget(self.lbl_model_prefix)
+        ai_footer.addWidget(self.model_combo, 1)
+        ai_footer.addWidget(self.btn_ai_config)
+        ai_footer.addWidget(self.btn_clear_chat)
+        composer_layout.addLayout(ai_footer)
+
+        layout.addWidget(self.chat_composer)
         return drawer
 
     def toggle_chat_drawer(self, open_drawer: bool | None = None) -> None:

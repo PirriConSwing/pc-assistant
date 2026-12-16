@@ -406,4 +406,41 @@ QFrame#chatDrawer {{
     border: 1.5px solid {p.border};
     border-radius: 18px;
 }}
+QFrame#chatComposer {{
+    background-color: {p.card};
+    border: 1px solid {p.border};
+    border-radius: 14px;
+}}
+QLabel#chatModelLabel {{
+    color: {p.text_muted};
+    font-size: {fs_small};
+    font-weight: 600;
+    background: transparent;
+}}
+QComboBox#chatModelCombo {{
+    background-color: {p.surface};
+    border: 1px solid {p.border};
+    border-radius: 8px;
+    color: {p.text};
+    padding: 3px 8px;
+    min-height: 18px;
+    font-size: {fs_small};
+}}
+QComboBox#chatModelCombo:hover {{
+    border-color: {p.accent};
+}}
+QPushButton#chatMiniBtn {{
+    background-color: {p.surface};
+    color: {p.text_muted};
+    border: 1px solid {p.border};
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: {fs_small};
+    font-weight: 600;
+}}
+QPushButton#chatMiniBtn:hover {{
+    background-color: {p.hover_surface};
+    color: {p.text};
+    border-color: {p.accent};
+}}
 """

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -50,6 +51,7 @@ from pc_assistant.network.optimizer import (
     execute_nic_gaming_optimization,
     execute_restore_network_backup,
     flush_dns,
+    get_last_elevated_error,
     plan_change_dns,
     plan_nic_gaming_optimization,
     plan_restore_network_backup,
@@ -406,6 +408,9 @@ class NetworkTab(QWidget):
         )
         self.btn_config_router.clicked.connect(self.open_router_config)
 
+        for btn in (self.btn_refresh_net, self.btn_speedtest, self.btn_open_router, self.btn_config_router):
+            btn.setMinimumHeight(34)
+
         actions.addWidget(self.btn_refresh_net)
         actions.addWidget(self.btn_speedtest)
         actions.addWidget(self.btn_open_router)
@@ -468,7 +473,8 @@ class NetworkTab(QWidget):
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(10)
 
-        top_bar = QHBoxLayout()
+        top_grid = QGridLayout()
+        top_grid.setSpacing(8)
         self.btn_scan_wifi_dns = QPushButton("Analizar Wi-Fi y DNS")
         self.btn_scan_wifi_dns.setToolTip(
             "Escanea canales Wi-Fi cercanos para ver saturación y compara la latencia de Cloudflare, Google y Quad9."
@@ -503,12 +509,21 @@ class NetworkTab(QWidget):
         )
         self.btn_restore.clicked.connect(self.restore_backup_now)
 
-        top_bar.addWidget(self.btn_scan_wifi_dns)
-        top_bar.addWidget(self.btn_dns_cf)
-        top_bar.addWidget(self.btn_gaming_nic)
-        top_bar.addWidget(self.btn_flush_dns)
-        top_bar.addWidget(self.btn_restore)
-        layout.addLayout(top_bar)
+        for btn in (
+            self.btn_scan_wifi_dns,
+            self.btn_gaming_nic,
+            self.btn_dns_cf,
+            self.btn_flush_dns,
+            self.btn_restore,
+        ):
+            btn.setMinimumHeight(34)
+
+        top_grid.addWidget(self.btn_scan_wifi_dns, 0, 0)
+        top_grid.addWidget(self.btn_gaming_nic, 0, 1)
+        top_grid.addWidget(self.btn_dns_cf, 0, 2)
+        top_grid.addWidget(self.btn_flush_dns, 1, 0)
+        top_grid.addWidget(self.btn_restore, 1, 1)
+        layout.addLayout(top_grid)
 
         hint_lbl = QLabel(
             "Pasa el ratón por encima de cualquier tarjeta o botón para ver qué mide, qué modifica y si es reversible."
@@ -866,7 +881,11 @@ class NetworkTab(QWidget):
         if ans != QMessageBox.StandardButton.Yes:
             return
         ok = execute_change_dns(plan, self.policy, approved=True)
-        msg = "DNS actualizado correctamente (backup guardado)." if ok else "Cambio cancelado o denegado en UAC."
+        if ok:
+            msg = "DNS actualizado correctamente (backup guardado)."
+        else:
+            err = get_last_elevated_error()
+            msg = f"Error al cambiar DNS: {err}" if err else "Cambio cancelado o denegado en UAC."
         self.status_message.emit(msg)
         QMessageBox.information(self, "DNS", msg)
 
@@ -885,7 +904,15 @@ class NetworkTab(QWidget):
         if ans != QMessageBox.StandardButton.Yes:
             return
         ok = execute_nic_gaming_optimization(plan, self.policy, approved=True)
-        msg = "Perfil Gaming aplicado y backup guardado." if ok else "Operación cancelada o denegada en UAC."
+        if ok:
+            msg = "Perfil Gaming aplicado y backup guardado."
+        else:
+            err = get_last_elevated_error()
+            msg = (
+                f"No se pudo persistir el perfil Gaming en '{self._adapter_name}': {err}"
+                if err
+                else "Operación cancelada, denegada en UAC o la tarjeta no persistió el cambio."
+            )
         self.status_message.emit(msg)
         QMessageBox.information(self, "Tarjeta NIC Gaming", msg)
 
@@ -904,6 +931,10 @@ class NetworkTab(QWidget):
         if ans != QMessageBox.StandardButton.Yes:
             return
         ok = execute_restore_network_backup(plan, self.policy, approved=True)
-        msg = "Configuración previa de red restaurada." if ok else "Restauración cancelada o denegada en UAC."
+        if ok:
+            msg = "Configuración previa de red restaurada."
+        else:
+            err = get_last_elevated_error()
+            msg = f"Error al restaurar backup: {err}" if err else "Restauración cancelada o denegada en UAC."
         self.status_message.emit(msg)
         QMessageBox.information(self, "Restaurar backup", msg)

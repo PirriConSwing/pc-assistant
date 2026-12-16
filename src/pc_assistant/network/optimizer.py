@@ -5,8 +5,10 @@ from __future__ import annotations
 import base64
 import ctypes
 import json
+import os
 import socket
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +50,14 @@ class DnsBenchmarkEntry:
     latency_ms: float | None
 
 
+_LAST_ELEVATED_ERROR: str = ""
+
+
+def get_last_elevated_error() -> str:
+    """Devuelve el último mensaje de error capturado desde PowerShell elevado (si hubo)."""
+    return _LAST_ELEVATED_ERROR
+
+
 def is_user_admin() -> bool:
     """Comprueba si el proceso actual tiene privilegios de Administrador en Windows."""
     try:
@@ -63,32 +73,53 @@ def _encode_powershell_command(script: str) -> str:
 
 def _run_elevated_powershell(commands: str, timeout: int = 30) -> bool:
     """Ejecuta un script PowerShell; si no somos admin, solicita elevación UAC puntual sin colisiones de comillas."""
-    full_script = f"$ErrorActionPreference = 'Stop'; {commands}"
+    global _LAST_ELEVATED_ERROR
+    err_file = Path(tempfile.gettempdir()) / f"pc_assistant_uac_err_{os.getpid()}.txt"
+    err_file.unlink(missing_ok=True)
+    err_ps = str(err_file).replace("'", "''")
+    full_script = (
+        "$ErrorActionPreference = 'Stop'; "
+        f"try {{ {commands} }} catch {{ $_.Exception.Message | Out-File -FilePath '{err_ps}' -Encoding utf8; exit 1 }}"
+    )
     encoded = _encode_powershell_command(full_script)
 
-    if is_user_admin():
-        proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            creationflags=CREATE_NO_WINDOW,
-        )
-        return proc.returncode == 0
+    try:
+        if is_user_admin():
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        else:
+            wrapper = (
+                "$p = Start-Process powershell -Verb RunAs -PassThru -Wait -WindowStyle Hidden "
+                f"-ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{encoded}'; "
+                "exit $p.ExitCode"
+            )
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", wrapper],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                creationflags=CREATE_NO_WINDOW,
+            )
 
-    wrapper = (
-        "$p = Start-Process powershell -Verb RunAs -PassThru -Wait -WindowStyle Hidden "
-        f"-ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{encoded}'; "
-        "exit $p.ExitCode"
-    )
-    proc = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", wrapper],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        creationflags=CREATE_NO_WINDOW,
-    )
-    return proc.returncode == 0
+        if proc.returncode == 0:
+            _LAST_ELEVATED_ERROR = ""
+            return True
+
+        err_msg = ""
+        if err_file.exists():
+            try:
+                err_msg = err_file.read_text(encoding="utf-8-sig", errors="replace").strip()
+            except OSError:
+                err_msg = ""
+        _LAST_ELEVATED_ERROR = err_msg or (proc.stderr or "").strip()
+        return False
+    finally:
+        err_file.unlink(missing_ok=True)
 
 
 def flush_dns(policy_engine: PolicyEngine) -> str:
@@ -249,6 +280,41 @@ def plan_nic_gaming_optimization(
     )
 
 
+def _display_to_registry_value(value: str) -> str:
+    """Convierte valores de visualización (Disabled/Enabled, etc.) al valor numérico de registro."""
+    norm = value.strip().lower()
+    if norm in {"disabled", "deshabilitado", "desactivado", "off", "0"}:
+        return "0"
+    if norm in {"enabled", "habilitado", "activado", "on", "1"}:
+        return "1"
+    if norm.isdigit():
+        return norm
+    return value.strip()
+
+
+def build_nic_property_commands(adapter: str, props: dict[str, str]) -> list[str]:
+    """Genera comandos PowerShell con -RegistryValue y -NoRestart, y un único Restart-NetAdapter final."""
+    cmds = [
+        f"Set-NetAdapterAdvancedProperty -Name '{adapter}' -RegistryKeyword '{kw}' -RegistryValue '{_display_to_registry_value(val)}' -NoRestart"
+        for kw, val in props.items()
+    ]
+    if cmds:
+        cmds.append(f"Restart-NetAdapter -Name '{adapter}'")
+    return cmds
+
+
+def _is_nic_value_applied(actual: str, desired: str) -> bool:
+    act = actual.strip().lower()
+    des = desired.strip().lower()
+    disabled_vals = {"disabled", "deshabilitado", "desactivado", "off", "0"}
+    enabled_vals = {"enabled", "habilitado", "activado", "on", "1"}
+    if des in disabled_vals:
+        return act in disabled_vals
+    if des in enabled_vals:
+        return act in enabled_vals
+    return act == des
+
+
 def execute_nic_gaming_optimization(
     plan: ActionPlan,
     policy_engine: PolicyEngine,
@@ -268,16 +334,15 @@ def execute_nic_gaming_optimization(
         backup_path=backup_path,
     )
 
-    cmds = [
-        f"Set-NetAdapterAdvancedProperty -Name '{adapter}' -RegistryKeyword '{kw}' -DisplayValue '{pair[1]}'"
-        for kw, pair in changes.items()
-    ]
+    desired_props = {kw: pair[1] for kw, pair in changes.items()}
+    cmds = build_nic_property_commands(adapter, desired_props)
     if not _run_elevated_powershell("; ".join(cmds)):
         return False
 
-    # Verificamos en el sistema que todos los cambios hayan quedado guardados realmente
+    # Esperamos brevemente tras Restart-NetAdapter y verificamos que los cambios hayan quedado persistidos
+    time.sleep(0.5)
     updated = read_nic_power_properties(adapter)
-    return all(updated.get(kw, "").lower() == pair[1].lower() for kw, pair in changes.items())
+    return all(_is_nic_value_applied(updated.get(kw, ""), pair[1]) for kw, pair in changes.items())
 
 
 def plan_restore_network_backup(backup_path: Path = DEFAULT_BACKUP_PATH) -> ActionPlan:
@@ -323,10 +388,11 @@ def execute_restore_network_backup(
         cmds.append(f"Set-DnsClientServerAddress -InterfaceAlias '{adapter}' -ResetServerAddresses")
     if "nic_gaming" in data:
         adapter = str(data["nic_gaming"].get("adapter_name") or "Ethernet")
-        for kw, old_val in (data["nic_gaming"].get("previous_props") or {}).items():
-            cmds.append(
-                f"Set-NetAdapterAdvancedProperty -Name '{adapter}' -RegistryKeyword '{kw}' -DisplayValue '{old_val}'"
-            )
+        prev_props = {
+            str(kw): str(old_val)
+            for kw, old_val in (data["nic_gaming"].get("previous_props") or {}).items()
+        }
+        cmds.extend(build_nic_property_commands(adapter, prev_props))
 
     if not cmds:
         return True
