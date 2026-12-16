@@ -9,7 +9,7 @@
 [![PySide6](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ffb36b.svg)](LICENSE)
 
-[🇬🇧 English](#english) · [🇪🇸 Español](#español)
+[🇬🇧 English](#english) · [🇪🇸 Español](#español) · [🌐 Català](#català)
 
 </div>
 
@@ -30,7 +30,7 @@
   - LAN device discovery with editable aliases + encrypted router credentials in **Windows Credential Manager** (`keyring`).
   - Reversible DNS benchmark/changer and Gaming NIC power-saving optimizer with UAC elevation & rollback backup.
 - **Hybrid Multi-AI Chat**: Full **Markdown** rendering (headings, code blocks, tables), quick-action chips, live model selector, and 1-click **AI Plan** setup dialog.
-- **Accessibility & Personalization**: Auto-detected **EN / ES** interface, **5 eye-friendly themes** (4 dark + 1 soft daylight), `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..4`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
+- **Accessibility & Personalization**: Auto-detected **EN / ES / CA** interface, **5 eye-friendly themes** (4 dark + 1 soft daylight), `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..4`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
 
 ### 🤖 Supported AI Providers
 
@@ -97,7 +97,7 @@ pytest -v
   - Descubrimiento de dispositivos en tu red local con alias editables y credenciales del router cifradas en **Windows Credential Manager** (`keyring`).
   - Comparativa/cambio de DNS y optimización de ahorro de energía en tarjeta de red con elevación UAC puntual y copia de seguridad reversible.
 - **Chat Híbrido Multi-IA**: Renderizado completo de **Markdown** (títulos, bloques de código y tablas), accesos rápidos, selector de modelo en vivo y diálogo **Configurar IA / Plan** en 1 clic.
-- **Accesibilidad y Personalización**: Idioma automático **ES / EN**, **5 temas visuales suaves** (4 oscuros + 1 claro de día), escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..4`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
+- **Accesibilidad y Personalización**: Idioma automático **ES / EN / CA**, **5 temas visuales suaves** (4 oscuros + 1 claro de día), escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..4`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
 
 ### 🤖 Proveedores de IA Soportados
 
@@ -136,6 +136,67 @@ pc-assistant-ui
 ```
 
 Ejecutar pruebas:
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
+pytest -v
+```
+
+---
+
+<a name="català"></a>
+
+## 🌐 Català
+
+**PC Assistant** és una aplicació d'escriptori per a Windows (Safata del sistema + Interfície gràfica + CLI) dissenyada per mantenir el teu ordinador optimitzat, gestionar l'arrencada, diagnosticar la teva xarxa i el router, i oferir un xat intel·ligent amb **8 proveïdors d'IA** sota un estricte motor de seguretat.
+
+### ✨ Funcions Principals
+- **Tauler del Sistema**: Dials radials en temps real (CPU, RAM, Disc Principal), processos que més consumeixen, neteja segura de temporals (`>24h`) i finestra **`ℹ El meu PC`** amb totes les especificacions i elements rastrejats.
+- **Gestor d'Inici de Windows**: Activa o desactiva programes a l'arrencada un per un mitjançant `StartupApproved\Run` (100% reversible i sincronitzat amb l'Administrador de tasques).
+- **Gestor de Xarxa i Gaming**:
+  - Detecció automàtica dels adaptadors de xarxa de qualsevol PC (Ethernet o Wi-Fi).
+  - Velocitat en directe, diagnòstic de coll d'ampolla en 2 salts (Router LAN vs Operador), test de velocitat sota demanda (Cloudflare) i escàner de congestió de canals Wi-Fi.
+  - Descobriment de dispositius a la xarxa local amb àlies editables i credencials del router xifrades a **Windows Credential Manager** (`keyring`).
+  - Comparativa/canvi de DNS i optimització d'estalvi d'energia en targeta de xarxa amb elevació UAC puntual i còpia de seguretat reversible.
+- **Xat Híbrid Multi-IA**: Renderitzat complet de **Markdown** (títols, blocs de codi i taules), accessos ràpids, selector de model en directe i diàleg **Configurar IA / Pla** en 1 clic.
+- **Accessibilitat i Personalització**: Idioma automàtic **ES / EN / CA**, **5 temes visuals suaus** (4 foscos + 1 clar de dia), escala de lletra `A+`/`A-`, dreceres de teclat (`Ctrl+1..4`, `F5`, `Ctrl+L`) i assistent **Estat de l'Entorn** a la primera obertura.
+
+### 🤖 Proveïdors d'IA Suportats
+
+| Proveïdor | Nivell Gratuït / Local | Tool Calling | Notes |
+| :--- | :---: | :---: | :--- |
+| **Google Gemini** (`gemini-3.5-flash-lite`) | Sí (AI Studio) | Natiu (AFC) | Proveïdor recomanat per defecte |
+| **Groq** (`llama-3.3-70b-versatile`) | Sí | Context injectat | API compatible amb OpenAI ultra ràpida |
+| **OpenRouter** (models `:free`) | Sí | Context injectat | Múltiples models amb una sola clau |
+| **Ollama** (`llama3.2`, `qwen2.5:7b`) | 100% Local | Context injectat | Privat, sense Internet ni API Key |
+| **OpenAI** (`gpt-4o-mini`, `gpt-4o`) | De pagament | Context injectat | API estàndard d'OpenAI |
+| **Anthropic Claude** (`claude-3-5-haiku-latest`) | De pagament | Context injectat | Fins a 4096 tokens de sortida |
+| **DeepSeek** (`deepseek-chat`) | De pagament | Context injectat | API econòmica compatible amb OpenAI |
+| **Custom** (LM Studio, vLLM, etc.) | Local / Custom | Context injectat | Qualsevol `Base URL` compatible |
+
+### 🛡️ Seguretat i Privacitat
+- **Motor de Polítiques (`PolicyEngine`)**: Només la neteja de temporals en llista blanca és automàtica; qualsevol canvi amb impacte mostra vista prèvia (`dry-run`) i exigeix confirmació explícita.
+- **Protecció d'Undervolt i Processos Crítics**: Impedeix tancar processos essencials de Windows o utilitats tèrmiques (`ThrottleStop`, `XTU`, `MSI Afterburner`, `FanControl`).
+- **Sense contrasenyes en text pla**: Les credencials del router es desen xifrades a **Windows Credential Manager**.
+- **Sense errors de permisos**: Si s'executa des d'una carpeta de només lectura, desa la configuració i les dades automàticament a `%APPDATA%\PC-Assistant`.
+
+### 🚀 Inici Ràpid
+
+#### Opció A — Executable Portable (Sense instal·lar Python)
+1. Ves a [**Releases**](../../releases) i descarrega `PC-Assistant-v*-Portable.zip`.
+2. Descomprimeix en qualsevol carpeta i obre `PC-Assistant.exe`.
+3. A la primera obertura, fes servir **Estat de l'Entorn** o prem **`⚡ Activar Pla IA`** a dalt a la dreta per enganxar una clau gratuïta de Gemini/Groq/OpenRouter (o triar Ollama local).
+
+#### Opció B — Des de codi font (Desenvolupadors)
+```powershell
+git clone https://github.com/PirriConSwing/pc-assistant.git
+cd pc-assistant
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[ai,ui,dev]"
+pc-assistant-ui
+```
+
+Executar proves:
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"
 pytest -v

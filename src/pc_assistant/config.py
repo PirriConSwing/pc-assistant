@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     )
 
     # Idioma y tema visual
-    app_language: Literal["auto", "es", "en"] = "auto"
+    app_language: Literal["auto", "es", "en", "ca"] = "auto"
     app_theme: str = "purple_orange"
 
     # Proveedor de IA (multi-proveedor, Gemini por defecto)
@@ -160,9 +160,9 @@ def save_ai_settings(
 
 
 def save_language_setting(language: str, env_path: Path | None = None) -> Path:
-    """Guarda el idioma seleccionado ('auto', 'es', 'en') en .env."""
+    """Guarda el idioma seleccionado ('auto', 'es', 'en', 'ca') en .env."""
     clean = language.strip().lower()
-    if clean not in {"auto", "es", "en"}:
+    if clean not in {"auto", "es", "en", "ca"}:
         clean = "auto"
     return _update_env_file({"APP_LANGUAGE": clean}, env_path=env_path)
 

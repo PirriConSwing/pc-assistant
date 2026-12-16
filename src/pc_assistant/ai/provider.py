@@ -36,12 +36,14 @@ PROVIDER_DEFAULT_BASE_URLS: dict[str, str] = {
 
 
 def build_system_prompt() -> str:
-    """Construye el system prompt respetando el idioma activo (es/en)."""
-    lang_line = (
-        "Respond in clear English, using clean Markdown (headings, lists, bold, and tables)."
-        if get_language() == "en"
-        else "Responde en español, usando Markdown limpio (títulos, listas, negritas y tablas cuando ayuden)."
-    )
+    """Construye el system prompt respetando el idioma activo (es/en/ca)."""
+    lang = get_language()
+    if lang == "en":
+        lang_line = "Respond in clear English, using clean Markdown (headings, lists, bold, and tables)."
+    elif lang == "ca":
+        lang_line = "Respon en català clar i natural, utilitzant Markdown net (títols, llistes, negretes i taules quan ajudin)."
+    else:
+        lang_line = "Responde en español, usando Markdown limpio (títulos, listas, negritas y tablas cuando ayuden)."
     return (
         "Eres PC Assistant, un asistente personal experto en optimización, diagnóstico y "
         f"automatización de PCs con Windows. {lang_line}\n"

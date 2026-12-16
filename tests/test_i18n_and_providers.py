@@ -19,10 +19,15 @@ def test_i18n_switches_between_es_and_en() -> None:
     try:
         assert resolve_language("es") == "es"
         assert resolve_language("en") == "en"
+        assert resolve_language("ca") == "ca"
 
         set_language("en")
         assert tr("tab_dashboard") == "System Dashboard"
         assert tr("tab_network") == "Network"
+
+        set_language("ca")
+        assert tr("tab_dashboard") == "Tauler del Sistema"
+        assert tr("tab_network") == "Xarxa"
 
         set_language("es")
         assert tr("tab_dashboard") == "Panel del Sistema"
@@ -54,11 +59,11 @@ def test_save_ai_settings_and_language_to_custom_env(tmp_path: Path) -> None:
         base_url="https://api.groq.com/openai/v1",
         env_path=env_file,
     )
-    save_language_setting("en", env_path=env_file)
+    save_language_setting("ca", env_path=env_file)
 
     text = env_file.read_text(encoding="utf-8")
     assert "AI_PROVIDER=groq" in text
     assert "AI_MODEL=llama-3.3-70b-versatile" in text
     assert "AI_BASE_URL=https://api.groq.com/openai/v1" in text
     assert "GROQ_API_KEY=gsk_test_123" in text
-    assert "APP_LANGUAGE=en" in text
+    assert "APP_LANGUAGE=ca" in text
