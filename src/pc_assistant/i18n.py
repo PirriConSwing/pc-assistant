@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import locale
 
-SUPPORTED_LANGUAGES = ("es", "en")
+SUPPORTED_LANGUAGES = ("es", "en", "ca")
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
     "es": {
@@ -91,19 +91,65 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "net_restore": "Restore backup",
         "ready": "Ready.",
     },
+    "ca": {
+        "window_title": "PC Assistant — Optimitzador i Assistent Personal",
+        "tab_dashboard": "Tauler del Sistema",
+        "tab_startup": "Inici de Windows",
+        "tab_network": "Xarxa",
+        "tab_chat": "Xat Ràpid",
+        "btn_env_ok": "✓ Entorn",
+        "btn_env_warn": "⚠ Entorn",
+        "btn_specs": "ℹ El meu PC",
+        "btn_ai_plan": "Pla IA",
+        "btn_ai_activate": "⚡ Activar Pla IA",
+        "badge_no_ai": "⚠ Sense IA configurada",
+        "btn_refresh": "Actualitzar",
+        "btn_dry_clean": "Vista prèvia neteja",
+        "btn_clean": "Netejar temporals",
+        "btn_optimize": "Optimitzar apps i consells",
+        "top_procs_title": "Top processos per consum de RAM",
+        "startup_info": "Activa o desactiva aplicacions de l'inici de Windows una per una (canvi segur i reversible, sincronitzat amb l'Administrador de tasques).",
+        "btn_reload_startup": "Recarregar llista",
+        "lbl_model": "Model IA:",
+        "btn_config_ai": "Configurar IA / Pla",
+        "btn_clear_chat": "Netejar xat",
+        "btn_send": "Enviar",
+        "chat_placeholder": "Escriu la teva pregunta o comanda aquí...",
+        "net_adapter": "Adaptador de xarxa:",
+        "net_detect": "↻ Detectar",
+        "net_analyze": "Analitzar xarxa",
+        "net_speedtest": "Mesurar velocitat",
+        "net_open_router": "Obrir panell del router",
+        "net_config_router": "Configurar router",
+        "net_config_router_ok": "Router configurat ✓",
+        "net_sub_procs": "Trànsit i Processos",
+        "net_sub_devices": "Dispositius LAN",
+        "net_sub_opt": "Wi-Fi i Optimitzacions",
+        "net_scan_lan": "Escanejar xarxa local",
+        "net_scan_wifi_dns": "Analitzar Wi-Fi i DNS",
+        "net_dns_cf": "Aplicar DNS Cloudflare (1.1.1.1)",
+        "net_gaming_nic": "Optimitzar targeta de xarxa (Gaming)",
+        "net_flush_dns": "Buidar memòria cau DNS",
+        "net_restore": "Restaurar còpia",
+        "ready": "Llest.",
+    },
 }
 
 _CURRENT_LANG = "es"
 
 
 def detect_system_language() -> str:
-    """Detecta el idioma del sistema operativo ('es' o 'en')."""
+    """Detecta el idioma del sistema operativo ('es', 'en' o 'ca')."""
     try:
         loc, _ = locale.getlocale()
-        if loc and loc.lower().startswith("es"):
-            return "es"
-        if loc and loc.lower().startswith("en"):
-            return "en"
+        if loc:
+            low = loc.lower()
+            if low.startswith("ca") or "catalan" in low:
+                return "ca"
+            if low.startswith("es"):
+                return "es"
+            if low.startswith("en"):
+                return "en"
     except Exception:
         pass
     return "es"

@@ -324,6 +324,7 @@ class MainWindow(QMainWindow):
         self.lang_combo = QComboBox()
         self.lang_combo.addItem("ES", userData="es")
         self.lang_combo.addItem("EN", userData="en")
+        self.lang_combo.addItem("CA", userData="ca")
         lang_idx = self.lang_combo.findData(resolve_language(self.settings.app_language))
         if lang_idx >= 0:
             self.lang_combo.setCurrentIndex(lang_idx)
