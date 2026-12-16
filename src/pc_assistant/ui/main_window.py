@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -589,17 +590,21 @@ class MainWindow(QMainWindow):
         self.lbl_model_prefix.setObjectName("chatModelLabel")
         self.model_combo = QComboBox()
         self.model_combo.setObjectName("chatModelCombo")
+        self.model_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.model_combo.setMinimumContentsLength(10)
         self.model_combo.setToolTip("Modelos disponibles para el proveedor activo. Cambiar aquí lo aplica al instante.")
         self._populate_model_combo()
         self.model_combo.currentTextChanged.connect(self._on_model_selected)
 
-        self.btn_ai_config = QPushButton(tr("btn_config_ai"))
+        self.btn_ai_config = QPushButton(tr("btn_config_ai_short"))
         self.btn_ai_config.setObjectName("chatMiniBtn")
+        self.btn_ai_config.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_ai_config.setToolTip("Elige proveedor (Gemini/OpenAI/Claude/Groq/Ollama), tu plan y pega tu API Key fácilmente.")
         self.btn_ai_config.clicked.connect(self.open_ai_config_dialog)
 
         self.btn_clear_chat = QPushButton(tr("btn_clear_chat"))
         self.btn_clear_chat.setObjectName("chatMiniBtn")
+        self.btn_clear_chat.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.btn_clear_chat.setToolTip("Borra las burbujas visibles y reinicia el historial de la conversación.")
         self.btn_clear_chat.clicked.connect(self.clear_chat_conversation)
 
@@ -716,7 +721,7 @@ class MainWindow(QMainWindow):
         self.btn_clean.setText(tr("btn_clean"))
         self.btn_optimize.setText(tr("btn_optimize"))
         self.lbl_model_prefix.setText(tr("lbl_model"))
-        self.btn_ai_config.setText(tr("btn_config_ai"))
+        self.btn_ai_config.setText(tr("btn_config_ai_short"))
         self.btn_clear_chat.setText(tr("btn_clear_chat"))
         self.btn_specs.setText(tr("btn_specs"))
         self.btn_send.setText(tr("btn_send"))

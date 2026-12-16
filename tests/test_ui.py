@@ -55,7 +55,9 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert window.proc_table.rowCount() == 1
     assert window.proc_table.item(0, 0).text() == "chrome.exe"
     assert "CPU: 22.5%" in tray.toolTip()
-    assert not create_tray_icon().isNull()
+    tray_icon = create_tray_icon()
+    assert not tray_icon.isNull()
+    assert len(tray_icon.availableSizes()) >= 4
 
     # Pestaña de Inicio de Windows con botones activar/desactivar
     window.refresh_startup_apps(
@@ -101,6 +103,7 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert window.chat_composer.isAncestorOf(window.btn_ai_config)
     assert window.chat_composer.isAncestorOf(window.btn_clear_chat)
     assert window.chat_composer.isAncestorOf(window.chat_input)
+    assert len(window.btn_ai_config.text()) <= 10
     assert window.width() >= 1000
 
     html = render_markdown_to_html("# Título\n\n**negrita** y `code`\n\n| A | B |\n|---|---|\n| 1 | 2 |")
