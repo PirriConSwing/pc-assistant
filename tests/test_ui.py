@@ -96,6 +96,8 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     )
     assert window.chat_feed.message_count == initial_count + 2
     assert window.model_combo.count() >= 1
+    assert hasattr(window, "brand_logo")
+    assert not window.brand_logo.emblem_label.pixmap().isNull()
     assert hasattr(window, "btn_ai_config")
     assert hasattr(window, "ai_badge")
     assert hasattr(window, "chat_composer")

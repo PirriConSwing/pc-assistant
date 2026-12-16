@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QPainter, QPen
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QIcon,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -398,3 +407,170 @@ class ChatFeed(QScrollArea):
     def _scroll_to_bottom(self) -> None:
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum())
+
+
+def render_brand_pixmap(
+    size: int = 256,
+    bg_hex: str = "#1c132e",
+    surface_hex: str = "#2a1c47",
+    accent_hex: str = "#ffb36b",
+    text_hex: str = "#f3ecff",
+) -> QPixmap:
+    """Dibuja un emblema vectorial minimalista (escudo + pulso de telemetría + destello IA)."""
+    s = float(size)
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    # 1. Squircle redondeado con degradado sutil
+    margin = s * 0.06
+    box = QRectF(margin, margin, s - 2 * margin, s - 2 * margin)
+    grad = QLinearGradient(box.topLeft(), box.bottomRight())
+    grad.setColorAt(0.0, QColor(surface_hex))
+    grad.setColorAt(1.0, QColor(bg_hex))
+
+    border_col = QColor(accent_hex)
+    border_col.setAlpha(205)
+    painter.setBrush(grad)
+    painter.setPen(QPen(border_col, max(1.5, s * 0.042)))
+    painter.drawRoundedRect(box, s * 0.28, s * 0.28)
+
+    # 2. Contorno interior sutil de escudo/pantalla (protección e integridad)
+    shield_col = QColor(text_hex)
+    shield_col.setAlpha(42)
+    shield = QPainterPath()
+    shield.moveTo(s * 0.50, s * 0.21)
+    shield.lineTo(s * 0.76, s * 0.30)
+    shield.lineTo(s * 0.73, s * 0.58)
+    shield.quadTo(s * 0.67, s * 0.75, s * 0.50, s * 0.82)
+    shield.quadTo(s * 0.33, s * 0.75, s * 0.27, s * 0.58)
+    shield.lineTo(s * 0.24, s * 0.30)
+    shield.closeSubpath()
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(shield_col, max(1.2, s * 0.026), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    painter.drawPath(shield)
+
+    # 3. Pulso de telemetría / optimización en color acento
+    pulse = QPainterPath()
+    pulse.moveTo(s * 0.22, s * 0.54)
+    pulse.lineTo(s * 0.37, s * 0.54)
+    pulse.lineTo(s * 0.45, s * 0.35)
+    pulse.lineTo(s * 0.55, s * 0.69)
+    pulse.lineTo(s * 0.63, s * 0.48)
+    pulse.lineTo(s * 0.78, s * 0.48)
+    painter.setPen(QPen(QColor(accent_hex), max(2.0, s * 0.072), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    painter.drawPath(pulse)
+
+    # 4. Micro-destello IA (estrella de 4 puntas en esquina superior derecha)
+    cx, cy, r = s * 0.72, s * 0.28, s * 0.095
+    ir = r * 0.34
+    spark = QPainterPath()
+    spark.moveTo(QPointF(cx, cy - r))
+    spark.lineTo(QPointF(cx + ir, cy - ir))
+    spark.lineTo(QPointF(cx + r, cy))
+    spark.lineTo(QPointF(cx + ir, cy + ir))
+    spark.lineTo(QPointF(cx, cy + r))
+    spark.lineTo(QPointF(cx - ir, cy + ir))
+    spark.lineTo(QPointF(cx - r, cy))
+    spark.lineTo(QPointF(cx - ir, cy - ir))
+    spark.closeSubpath()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(text_hex))
+    painter.drawPath(spark)
+
+    painter.end()
+    return pixmap
+
+
+def create_brand_icon(
+    bg_hex: str = "#1c132e",
+    surface_hex: str = "#2a1c47",
+    accent_hex: str = "#ffb36b",
+    text_hex: str = "#f3ecff",
+) -> QIcon:
+    """Genera el QIcon multi-resolución unificado para ventana, barra de tareas y bandeja."""
+    base = render_brand_pixmap(
+        size=256,
+        bg_hex=bg_hex,
+        surface_hex=surface_hex,
+        accent_hex=accent_hex,
+        text_hex=text_hex,
+    )
+    icon = QIcon()
+    for size in (16, 32, 48, 64, 128, 256):
+        icon.addPixmap(
+            base.scaled(
+                size,
+                size,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+    return icon
+
+
+class BrandLogoWidget(QWidget):
+    """Logotipo de cabecera: emblema vectorial + wordmark en dos tonos adaptable al tema."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setStyleSheet("background: transparent;")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
+
+        self.emblem_label = QLabel()
+        self.emblem_label.setFixedSize(36, 36)
+        self.emblem_label.setStyleSheet("background: transparent;")
+        layout.addWidget(self.emblem_label)
+
+        text_col = QVBoxLayout()
+        text_col.setContentsMargins(0, 0, 0, 0)
+        text_col.setSpacing(0)
+
+        self.wordmark_label = QLabel()
+        self.wordmark_label.setStyleSheet("background: transparent;")
+        self.subtitle_label = QLabel("SYSTEM · NETWORK · AI")
+        self.subtitle_label.setStyleSheet(
+            "background: transparent; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; color: #b8a7dc;"
+        )
+        text_col.addWidget(self.wordmark_label)
+        text_col.addWidget(self.subtitle_label)
+        layout.addLayout(text_col)
+
+        self.set_palette_colors(
+            bg_hex="#1c132e",
+            surface_hex="#2a1c47",
+            accent_hex="#ffb36b",
+            text_hex="#f3ecff",
+            muted_hex="#b8a7dc",
+        )
+
+    def set_palette_colors(
+        self,
+        bg_hex: str,
+        surface_hex: str,
+        accent_hex: str,
+        text_hex: str,
+        muted_hex: str,
+    ) -> None:
+        """Actualiza emblema y tipografía para integrarse sutilmente en el tema activo."""
+        hi_res = render_brand_pixmap(
+            size=96,
+            bg_hex=bg_hex,
+            surface_hex=surface_hex,
+            accent_hex=accent_hex,
+            text_hex=text_hex,
+        )
+        self.emblem_label.setPixmap(
+            hi_res.scaled(36, 36, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        )
+        self.wordmark_label.setText(
+            f"<span style='font-size:18px; font-weight:800; color:{text_hex}; letter-spacing:-0.3px;'>PC</span> "
+            f"<span style='font-size:18px; font-weight:600; color:{accent_hex}; letter-spacing:-0.2px;'>Assistant</span>"
+        )
+        self.subtitle_label.setStyleSheet(
+            f"background: transparent; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; color: {muted_hex};"
+        )
