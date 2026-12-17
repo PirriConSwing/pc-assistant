@@ -226,3 +226,31 @@ def run_git_pull_update(repo_dir: Path | None = None) -> tuple[bool, str]:
         return (proc.returncode == 0, out or "Repositorio actualizado.")
     except Exception as exc:
         return (False, str(exc))
+
+
+def launch_dev_restarter(cwd: Path | None = None, pid: int = 0) -> bool:
+    """Relanza pc-assistant en modo desarrollo tras esperar al cierre del PID actual."""
+    work_dir = str(cwd or get_app_dir()).replace("'", "''")
+    exe_ps = sys.executable.replace("'", "''")
+    target_pid = int(pid or os.getpid())
+    ps_script = (
+        "$ErrorActionPreference = 'SilentlyContinue'\n"
+        f"$targetPid = {target_pid}\n"
+        "for ($i = 0; $i -lt 24; $i++) {\n"
+        "  if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }\n"
+        "  Start-Sleep -Milliseconds 250\n"
+        "}\n"
+        "if (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) {\n"
+        "  Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue\n"
+        "  Start-Sleep -Milliseconds 300\n"
+        "}\n"
+        f"Start-Process -FilePath '{exe_ps}' -ArgumentList '-m','pc_assistant.cli','ui' -WorkingDirectory '{work_dir}'\n"
+    )
+    script_path = Path(tempfile.gettempdir()) / f"pc_assistant_dev_restart_{target_pid}.ps1"
+    script_path.write_text(ps_script, encoding="utf-8")
+    subprocess.Popen(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script_path)],
+        creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
+        close_fds=True,
+    )
+    return True

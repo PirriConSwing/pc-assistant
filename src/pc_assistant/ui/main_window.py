@@ -1206,7 +1206,7 @@ class MainWindow(QMainWindow):
         app = QApplication.instance()
         if app is not None:
             app.quit()
-        if getattr(sys, "frozen", False):
+        if "pytest" not in sys.modules:
             QTimer.singleShot(400, lambda: os._exit(0))
 
     def prepare_for_quit(self) -> None:

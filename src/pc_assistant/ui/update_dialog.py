@@ -24,6 +24,7 @@ from pc_assistant.i18n import tr
 from pc_assistant.updater import (
     UpdateInfo,
     download_update_zip,
+    launch_dev_restarter,
     launch_portable_updater,
     run_git_pull_update,
 )
@@ -147,15 +148,18 @@ class UpdateDialog(QDialog):
     def _run_git_update(self) -> None:
         self.btn_primary.setEnabled(False)
         ok, msg = run_git_pull_update()
-        if msg.strip().lower() in {"already up to date.", "already up-to-date."}:
+        already_latest = msg.strip().lower() in {"already up to date.", "already up-to-date."}
+        if already_latest:
             msg = tr("msg_upd_git_uptodate")
         self.btn_primary.setEnabled(True)
         self.lbl_status.setText(msg)
-        if ok:
-            QMessageBox.information(
-                self,
-                tr("msg_upd_git_title"),
-                tr("msg_upd_git_restart").format(msg=msg),
-            )
+        if ok and already_latest:
+            QMessageBox.information(self, tr("msg_upd_title"), msg)
+        elif ok:
+            self.lbl_status.setText(tr("upd_applying"))
+            launch_dev_restarter()
+            self.accept()
+            if self._on_restart_requested is not None:
+                self._on_restart_requested()
         else:
             QMessageBox.warning(self, tr("msg_upd_title"), msg)

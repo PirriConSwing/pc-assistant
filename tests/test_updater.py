@@ -138,5 +138,16 @@ def test_git_pull_already_up_to_date_is_localized(monkeypatch) -> None:
             dlg._run_git_update()
             assert shown_bodies and expected in shown_bodies[0]
             dlg.deleteLater()
+
+        # Cuando hay cambios reales, relanza y cierra automáticamente
+        restarted: list[bool] = []
+        dev_launched: list[bool] = []
+        monkeypatch.setattr("pc_assistant.ui.update_dialog.run_git_pull_update", lambda: (True, "Fast-forward"))
+        monkeypatch.setattr("pc_assistant.ui.update_dialog.launch_dev_restarter", lambda: dev_launched.append(True) or True)
+        dlg2 = UpdateDialog(info=info, on_restart_requested=lambda: restarted.append(True))
+        dlg2._run_git_update()
+        assert dev_launched == [True]
+        assert restarted == [True]
+        dlg2.deleteLater()
     finally:
         set_language(prev)
