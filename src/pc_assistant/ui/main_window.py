@@ -431,6 +431,7 @@ class MainWindow(QMainWindow):
 
         self.integrity_tab = IntegrityTab(policy=self.policy)
         self.integrity_tab.status_message.connect(self.status_bar_label.setText)
+        self.integrity_tab.ask_ai_requested.connect(self.ask_custom_chat_prompt)
         self.tabs.addTab(self.integrity_tab, tr("tab_integrity"))
 
         self.services_tab = ServicesOptimizationTab(policy=self.policy)
@@ -1127,6 +1128,11 @@ class MainWindow(QMainWindow):
             "Analiza las aplicaciones que más consumen ahora en mi PC y sugiéreme cómo optimizarlas "
             "(juegos, Discord, Chrome u otras) y si existen alternativas más ligeras."
         )
+
+    def ask_custom_chat_prompt(self, prompt: str) -> None:
+        """Abre el chat lateral y envía una consulta contextual generada desde otra pestaña."""
+        self.open_chat_drawer()
+        self.send_preset_message(prompt)
 
     def send_preset_message(self, prompt: str) -> None:
         self.chat_input.setText(prompt)

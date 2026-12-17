@@ -16,10 +16,13 @@ from pc_assistant.policy import ActionBlockedError, PolicyEngine, RiskLevel
 from pc_assistant.storage_analyzer import (
     StorageNode,
     execute_delete_storage_item,
+    explain_storage_item,
     format_bytes,
     is_protected_storage_path,
     plan_delete_storage_item,
     scan_directory_tree,
+    storage_node_from_dict,
+    storage_node_to_dict,
 )
 from pc_assistant.ui.integrity_tab import IntegrityTab
 from pc_assistant.ui.storage_panel import StorageAnalyzerWidget, _StorageScanWorker
@@ -120,14 +123,56 @@ def test_storage_panel_and_integrity_subtabs_render_all_languages(tmp_path: Path
             panel.render_tree(root_node)
             assert panel.tree.topLevelItemCount() == 2
 
-            # Seleccionar nodo protegido deshabilita botón eliminar
+            # Seleccionar nodo protegido deshabilita botón eliminar y muestra explicación
             panel.tree.setCurrentItem(panel.tree.topLevelItem(0))
             assert panel.btn_delete.isEnabled() is False
+            assert panel.btn_ask_ai.isEnabled() is True
+            assert panel.lbl_explain.isHidden() is False
+            assert hasattr(panel, "btn_scan_admin")
 
-            # Seleccionar nodo de usuario habilita botón eliminar
+            # Seleccionar nodo de usuario habilita botón eliminar y emite ask_ai_requested
             panel.tree.setCurrentItem(panel.tree.topLevelItem(1))
             assert panel.btn_delete.isEnabled() is True
+            emitted: list[str] = []
+            tab.ask_ai_requested.connect(emitted.append)
+            panel.btn_ask_ai.click()
+            assert len(emitted) == 1 and "TempUser" in emitted[0]
             tab.deleteLater()
+    finally:
+        set_language(prev)
+
+
+def test_storage_node_json_roundtrip_and_explanations() -> None:
+    root = StorageNode(
+        name="C:\\",
+        path=r"C:\\",
+        size_bytes=1024,
+        is_dir=True,
+        item_count=1,
+        protected=True,
+        protected_reason="Raíz",
+        children=[
+            StorageNode("WinSxS", r"C:\Windows\WinSxS", 512, True, 5, True, "Sistema"),
+        ],
+    )
+    rebuilt = storage_node_from_dict(storage_node_to_dict(root))
+    assert rebuilt.name == "C:\\"
+    assert len(rebuilt.children) == 1
+    assert rebuilt.children[0].name == "WinSxS"
+
+    prev = get_language()
+    try:
+        for lang in ("es", "en", "ca"):
+            set_language(lang)
+            for node in (
+                StorageNode("WinSxS", r"C:\Windows\WinSxS", 10, True, 1, True, "Sistema"),
+                StorageNode("hiberfil.sys", r"C:\hiberfil.sys", 10, False, 1, True, "Sistema"),
+                StorageNode("DXCache", r"C:\Users\u\AppData\Local\DXCache", 10, True, 1, False, ""),
+                StorageNode("Temp", r"C:\Users\u\AppData\Local\Temp", 10, True, 1, False, ""),
+                StorageNode("MisProyectos", r"D:\MisProyectos", 10, True, 1, False, ""),
+            ):
+                txt = explain_storage_item(node)
+                assert len(txt) > 15
     finally:
         set_language(prev)
 

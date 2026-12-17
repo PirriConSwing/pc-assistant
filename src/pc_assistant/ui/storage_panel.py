@@ -26,9 +26,11 @@ from pc_assistant.policy import PolicyEngine, RiskLevel
 from pc_assistant.storage_analyzer import (
     StorageNode,
     execute_delete_storage_item,
+    explain_storage_item,
     format_bytes,
     list_drives,
     plan_delete_storage_item,
+    run_elevated_storage_scan,
     scan_directory_tree,
 )
 from pc_assistant.ui.widgets import LoadingBanner
@@ -41,13 +43,28 @@ class _StorageScanWorker(QThread):
     finished_tree = Signal(object, bool)
     failed = Signal(str)
 
-    def __init__(self, target_path: str, cancel_event: threading.Event) -> None:
+    def __init__(self, target_path: str, cancel_event: threading.Event, elevated: bool = False) -> None:
         super().__init__()
         self._target_path = target_path
         self._cancel_event = cancel_event
+        self._elevated = elevated
 
     def run(self) -> None:
         try:
+            if self._elevated:
+                node = run_elevated_storage_scan(
+                    self._target_path,
+                    cancel_event=self._cancel_event,
+                )
+                if node is None:
+                    if self._cancel_event.is_set():
+                        self.finished_tree.emit(None, True)
+                    else:
+                        self.failed.emit(tr("sto_admin_failed"))
+                    return
+                self.finished_tree.emit(node, self._cancel_event.is_set())
+                return
+
             node = scan_directory_tree(
                 self._target_path,
                 max_depth=3,
@@ -64,6 +81,7 @@ class StorageAnalyzerWidget(QWidget):
     """Árbol interactivo de uso de almacenamiento por disco con protección de sistema."""
 
     status_message = Signal(str)
+    ask_ai_requested = Signal(str)
 
     def __init__(self, policy: PolicyEngine, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -95,6 +113,11 @@ class StorageAnalyzerWidget(QWidget):
         self.btn_scan.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_scan.clicked.connect(lambda: self.start_scan())
 
+        self.btn_scan_admin = QPushButton(tr("sto_btn_scan_admin"))
+        self.btn_scan_admin.setObjectName("secondaryBtn")
+        self.btn_scan_admin.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_scan_admin.clicked.connect(self.start_admin_scan)
+
         self.btn_cancel = QPushButton(tr("sto_btn_cancel"))
         self.btn_cancel.setObjectName("secondaryBtn")
         self.btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -111,6 +134,7 @@ class StorageAnalyzerWidget(QWidget):
         controls.addWidget(self.drive_combo, 1)
         controls.addWidget(self.btn_up)
         controls.addWidget(self.btn_cancel)
+        controls.addWidget(self.btn_scan_admin)
         controls.addWidget(self.btn_scan)
         root.addLayout(controls)
 
@@ -135,6 +159,12 @@ class StorageAnalyzerWidget(QWidget):
         self.tree.itemDoubleClicked.connect(self._on_item_double_clicked)
         root.addWidget(self.tree, 1)
 
+        self.lbl_explain = QLabel("")
+        self.lbl_explain.setObjectName("presetMetaPill")
+        self.lbl_explain.setWordWrap(True)
+        self.lbl_explain.setVisible(False)
+        root.addWidget(self.lbl_explain)
+
         footer = QHBoxLayout()
         footer.setSpacing(8)
         self.lbl_selected = QLabel("")
@@ -146,6 +176,12 @@ class StorageAnalyzerWidget(QWidget):
         self.btn_open_explorer.setEnabled(False)
         self.btn_open_explorer.clicked.connect(self.open_selected_in_explorer)
 
+        self.btn_ask_ai = QPushButton(tr("sto_btn_ask_ai"))
+        self.btn_ask_ai.setObjectName("secondaryBtn")
+        self.btn_ask_ai.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_ask_ai.setEnabled(False)
+        self.btn_ask_ai.clicked.connect(self.ask_ai_about_selected)
+
         self.btn_delete = QPushButton(tr("sto_btn_delete"))
         self.btn_delete.setObjectName("disableBtn")
         self.btn_delete.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -154,6 +190,7 @@ class StorageAnalyzerWidget(QWidget):
 
         footer.addWidget(self.lbl_selected, 1)
         footer.addWidget(self.btn_open_explorer)
+        footer.addWidget(self.btn_ask_ai)
         footer.addWidget(self.btn_delete)
         root.addLayout(footer)
 
@@ -185,7 +222,20 @@ class StorageAnalyzerWidget(QWidget):
             if idx >= 0:
                 self.drive_combo.setCurrentIndex(idx)
 
-    def start_scan(self, path: str | None = None) -> None:
+    def start_admin_scan(self) -> None:
+        """Solicita confirmación a priori y lanza un escaneo completo con elevación UAC puntual."""
+        if self._worker is not None and self._worker.isRunning():
+            return
+        ans = QMessageBox.question(
+            self,
+            tr("sto_admin_confirm_title"),
+            tr("sto_admin_confirm_body"),
+        )
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+        self.start_scan(elevated=True)
+
+    def start_scan(self, path: str | None = None, elevated: bool = False) -> None:
         """Lanza el escaneo de disco o subcarpeta en segundo plano."""
         if self._worker is not None and self._worker.isRunning():
             return
@@ -194,11 +244,17 @@ class StorageAnalyzerWidget(QWidget):
             return
         self._cancel_event = threading.Event()
         self.btn_scan.setEnabled(False)
+        self.btn_scan_admin.setEnabled(False)
         self.btn_cancel.setVisible(True)
         self.btn_cancel.setEnabled(True)
-        self.loader.start(tr("sto_scanning_fmt").format(path=target, items=0, size="0 B"))
+        banner_msg = (
+            tr("sto_admin_scanning")
+            if elevated
+            else tr("sto_scanning_fmt").format(path=target, items=0, size="0 B")
+        )
+        self.loader.start(banner_msg)
 
-        worker = _StorageScanWorker(target, self._cancel_event)
+        worker = _StorageScanWorker(target, self._cancel_event, elevated=elevated)
         worker.progress.connect(
             lambda cnt, size_txt, p=target: self.loader.set_message(
                 tr("sto_scanning_fmt").format(path=p, items=cnt, size=size_txt)
@@ -217,14 +273,16 @@ class StorageAnalyzerWidget(QWidget):
     def _on_scan_failed(self, err: str) -> None:
         self.loader.stop()
         self.btn_scan.setEnabled(True)
+        self.btn_scan_admin.setEnabled(True)
         self.btn_cancel.setVisible(False)
         self.status_message.emit(err)
 
-    def _on_scan_finished(self, root_node: StorageNode, cancelled: bool) -> None:
+    def _on_scan_finished(self, root_node: StorageNode | None, cancelled: bool) -> None:
         self.loader.stop()
         self.btn_scan.setEnabled(True)
+        self.btn_scan_admin.setEnabled(True)
         self.btn_cancel.setVisible(False)
-        if cancelled:
+        if cancelled or root_node is None:
             self.status_message.emit(tr("sto_cancelled"))
             return
         self.render_tree(root_node)
@@ -283,18 +341,38 @@ class StorageAnalyzerWidget(QWidget):
         node = self._selected_node()
         if node is None:
             self.lbl_selected.setText("")
+            self.lbl_explain.setText("")
+            self.lbl_explain.setVisible(False)
             self.btn_open_explorer.setEnabled(False)
+            self.btn_ask_ai.setEnabled(False)
             self.btn_delete.setEnabled(False)
             self.btn_delete.setToolTip("")
             return
         self.lbl_selected.setText(node.path)
+        self.lbl_explain.setText(f"💡 {explain_storage_item(node)}")
+        self.lbl_explain.setVisible(True)
         self.btn_open_explorer.setEnabled(True)
+        self.btn_ask_ai.setEnabled(True)
         if node.protected:
             self.btn_delete.setEnabled(False)
             self.btn_delete.setToolTip(node.protected_reason or tr("sto_status_protected"))
         else:
             self.btn_delete.setEnabled(True)
             self.btn_delete.setToolTip(tr("sto_btn_delete"))
+
+    def ask_ai_about_selected(self) -> None:
+        """Envía al Chat IA una consulta contextual sobre el elemento seleccionado."""
+        node = self._selected_node()
+        if node is None:
+            return
+        status_txt = tr("sto_status_protected") if node.protected else tr("sto_status_safe")
+        prompt = tr("sto_ai_prompt_fmt").format(
+            name=node.name,
+            path=node.path,
+            size=format_bytes(node.size_bytes),
+            status=status_txt,
+        )
+        self.ask_ai_requested.emit(prompt)
 
     def _on_item_double_clicked(self, item: QTreeWidgetItem) -> None:
         node = item.data(0, Qt.ItemDataRole.UserRole)
@@ -355,10 +433,14 @@ class StorageAnalyzerWidget(QWidget):
         self.lbl_info.setText(tr("sto_info"))
         self.lbl_drive.setText(tr("sto_drive_lbl"))
         self.btn_scan.setText(tr("sto_btn_scan"))
+        self.btn_scan_admin.setText(tr("sto_btn_scan_admin"))
         self.btn_cancel.setText(tr("sto_btn_cancel"))
         self.btn_up.setText(tr("sto_btn_up"))
         self.btn_open_explorer.setText(tr("sto_btn_open_explorer"))
+        self.btn_ask_ai.setText(tr("sto_btn_ask_ai"))
         self.btn_delete.setText(tr("sto_btn_delete"))
         self._update_headers()
         if self._current_root is not None:
             self.render_tree(self._current_root)
+        else:
+            self._on_selection_changed()

@@ -54,6 +54,7 @@ class IntegrityTab(QWidget):
     """Pestaña de exámenes de integridad del sistema Windows con PowerShell Admin (UAC)."""
 
     status_message = Signal(str)
+    ask_ai_requested = Signal(str)
 
     def __init__(self, policy: PolicyEngine, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -149,6 +150,7 @@ class IntegrityTab(QWidget):
 
         self.storage_panel = StorageAnalyzerWidget(policy=self.policy)
         self.storage_panel.status_message.connect(self.status_message.emit)
+        self.storage_panel.ask_ai_requested.connect(self.ask_ai_requested.emit)
         self.sub_tabs.addTab(repair_page, tr("int_sub_repair"))
         self.sub_tabs.addTab(self.storage_panel, tr("int_sub_storage"))
         outer.addWidget(self.sub_tabs, 1)

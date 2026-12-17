@@ -6,13 +6,20 @@ from collections.abc import Callable
 import ctypes
 from ctypes import wintypes
 from dataclasses import dataclass, field
+import json
 import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import threading
 import time
 
 import psutil
 
+from pc_assistant.i18n import get_language
+from pc_assistant.network.monitor import CREATE_NO_WINDOW
+from pc_assistant.network.optimizer import _encode_powershell_command, is_user_admin
 from pc_assistant.policy import ActionPlan, PolicyEngine, RiskLevel
 
 PROTECTED_ROOT_DIRS: tuple[str, ...] = (
@@ -341,3 +348,208 @@ def execute_delete_storage_item(
     if protected or not target or not os.path.exists(target):
         return False
     return _send_to_recycle_bin(target)
+
+
+def storage_node_to_dict(node: StorageNode) -> dict[str, object]:
+    """Serializa un StorageNode a un diccionario JSON ligero."""
+    return {
+        "name": node.name,
+        "path": node.path,
+        "size_bytes": int(node.size_bytes),
+        "is_dir": bool(node.is_dir),
+        "item_count": int(node.item_count),
+        "protected": bool(node.protected),
+        "protected_reason": node.protected_reason,
+        "children": [storage_node_to_dict(c) for c in node.children],
+    }
+
+
+def storage_node_from_dict(data: dict[str, object]) -> StorageNode:
+    """Reconstruye un StorageNode desde un diccionario JSON."""
+    raw_children = data.get("children") or []
+    children = [
+        storage_node_from_dict(item)
+        for item in raw_children
+        if isinstance(item, dict)
+    ]
+    return StorageNode(
+        name=str(data.get("name") or ""),
+        path=str(data.get("path") or ""),
+        size_bytes=int(data.get("size_bytes") or 0),
+        is_dir=bool(data.get("is_dir", True)),
+        item_count=int(data.get("item_count") or 0),
+        protected=bool(data.get("protected", False)),
+        protected_reason=str(data.get("protected_reason") or ""),
+        children=children,
+    )
+
+
+def run_elevated_storage_scan(
+    target_path: str | Path,
+    cancel_event: threading.Event | None = None,
+) -> StorageNode | None:
+    """Ejecuta un escaneo completo con UAC puntual usando un subproceso Python aislado."""
+    abs_target = os.path.abspath(str(target_path))
+    if is_user_admin():
+        return scan_directory_tree(abs_target, cancel_event=cancel_event)
+
+    out_file = Path(tempfile.gettempdir()) / f"pc_assistant_storage_{os.getpid()}.json"
+    out_file.unlink(missing_ok=True)
+
+    if getattr(sys, "frozen", False):
+        arg_list = ["--scan-storage", abs_target, "--out", str(out_file)]
+    else:
+        arg_list = ["-m", "pc_assistant.ui.app", "--scan-storage", abs_target, "--out", str(out_file)]
+
+    ps_args = ",".join("'" + a.replace("'", "''") + "'" for a in arg_list)
+    exe_ps = sys.executable.replace("'", "''")
+    ps_script = (
+        f"$p = Start-Process -FilePath '{exe_ps}' -Verb RunAs -PassThru -WindowStyle Hidden "
+        f"-ArgumentList @({ps_args}); "
+        "if ($null -eq $p) { exit 1 }; $p.WaitForExit(); exit $p.ExitCode"
+    )
+    encoded = _encode_powershell_command(ps_script)
+
+    proc: subprocess.Popen[str] | None = None
+    try:
+        proc = subprocess.Popen(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            creationflags=CREATE_NO_WINDOW,
+        )
+        while proc.poll() is None:
+            if cancel_event is not None and cancel_event.is_set():
+                proc.terminate()
+                return None
+            time.sleep(0.2)
+
+        if proc.returncode != 0 or not out_file.exists():
+            return None
+        payload = json.loads(out_file.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            return None
+        return storage_node_from_dict(payload)
+    except Exception:
+        return None
+    finally:
+        out_file.unlink(missing_ok=True)
+
+
+_STORAGE_EXPLANATIONS: dict[str, dict[str, str]] = {
+    "es": {
+        "winsxs": "Almacén de componentes de Windows (actualizaciones y copias de seguridad del sistema). Es normal que ocupe varios GB; no lo borres manualmente (usa DISM/Liberador).",
+        "softwaredistribution": "Caché de descargas de Windows Update. Es normal que crezca tras actualizar; no la borres a mano mientras Windows Update esté activo.",
+        "system volume information": "Puntos de restauración y metadatos internos de NTFS. Protegida por el sistema; no conviene tocarla manualmente.",
+        "hiberfil.sys": "Archivo de hibernación e inicio rápido de Windows (ocupa parte de tu RAM). Protegido por el sistema.",
+        "pagefile.sys": "Archivo de paginación (memoria virtual de Windows en disco). Protegido y necesario para estabilidad.",
+        "swapfile.sys": "Archivo de intercambio ligero usado por aplicaciones modernas de Windows. Protegido por el sistema.",
+        "installer": "Paquetes de instalación y desinstalación (.msi/.msp) de programas. No conviene borrarlo o fallarán desinstalaciones.",
+        "driverstore": "Repositorio oficial de controladores de hardware de Windows. Protegido para evitar fallos de dispositivos.",
+        "windows.old": "Copia de seguridad de una versión anterior de Windows. Si todo funciona bien, puedes limpiarla desde el Liberador de espacio.",
+        "appdata": "Configuración, cachés y datos locales de tus aplicaciones instaladas. Entra dentro para revisar cachés sin borrar la carpeta raíz.",
+        "temp": "Archivos temporales de aplicaciones y del sistema. Por lo general es seguro limpiar los antiguos.",
+        "cache": "Caché temporal de aplicaciones o navegadores para cargar más rápido; normalmente puede vaciarse sin perder datos.",
+        "crashdumps": "Volcados de memoria generados tras cierres inesperados de programas. Se pueden eliminar si no estás depurando un fallo.",
+        "downloads": "Tu carpeta de Descargas: suele acumular instaladores antiguos, comprimidos y vídeos olvidados.",
+        "videos": "Grabaciones, clips y capturas de pantalla: los archivos multimedia suelen ocupar decenas de GB.",
+        "programdata": "Datos compartidos por tus programas instalados. Protegida contra borrado accidental.",
+        "program files": "Carpeta oficial de instalación de programas de Windows. Usa Desinstalar programas en vez de borrar carpetas.",
+        "$recycle.bin": "Papelera de Reciclaje de Windows. Puedes vaciarla desde el escritorio si ya no necesitas recuperar archivos.",
+        "node_modules": "Dependencias descargadas de proyectos JavaScript/Node.js. Puedes borrarlas si ya no trabajas en ese proyecto.",
+        "venv": "Entorno virtual de Python de un proyecto de desarrollo. Se puede recrear fácilmente con pip si no lo usas.",
+    },
+    "en": {
+        "winsxs": "Windows Component Store (updates and system file backups). Naturally takes several GB; never delete manually (use DISM/Disk Cleanup).",
+        "softwaredistribution": "Windows Update download cache. Grows after updates; do not delete manually while Windows Update is active.",
+        "system volume information": "System Restore points and internal NTFS metadata. Protected by Windows; do not touch manually.",
+        "hiberfil.sys": "Windows hibernation and Fast Startup file (proportional to RAM). Protected by Windows.",
+        "pagefile.sys": "Windows virtual memory paging file. Protected and required for system stability.",
+        "swapfile.sys": "Lightweight swap file used by modern Windows apps. Protected by Windows.",
+        "installer": "Installer/uninstaller packages (.msi/.msp). Do not delete or app uninstalls/repairs will break.",
+        "driverstore": "Official Windows hardware driver repository. Protected to prevent device failures.",
+        "windows.old": "Backup of a previous Windows installation. If everything works fine, clean it via Disk Cleanup.",
+        "appdata": "Settings, caches, and local data for installed apps. Drill inside to review caches without deleting the root folder.",
+        "temp": "Temporary files created by Windows and apps. Usually safe to clean older files.",
+        "cache": "Temporary app or browser cache for faster loading; usually safe to clear without losing personal data.",
+        "crashdumps": "Memory crash dumps created after unexpected app crashes. Safe to remove if you are not debugging.",
+        "downloads": "Your Downloads folder: often accumulates old installers, archives, and forgotten media.",
+        "videos": "Recordings, clips, and screen captures: media files quickly take tens of GB.",
+        "programdata": "Shared application data. Protected against accidental deletion.",
+        "program files": "Official Windows program installation folder. Uninstall apps properly instead of deleting folders.",
+        "$recycle.bin": "Windows Recycle Bin. Empty it from the desktop if you no longer need to recover deleted files.",
+        "node_modules": "Downloaded dependencies for a JavaScript/Node.js project. Safe to remove if you are done with the project.",
+        "venv": "Python virtual environment for a dev project. Easily recreated with pip if unused.",
+    },
+    "ca": {
+        "winsxs": "Magatzem de components de Windows (actualitzacions i còpies del sistema). És normal que ocupi diversos GB; no l'esborris manualment.",
+        "softwaredistribution": "Memòria cau de descàrregues de Windows Update. No l'esborris manualment mentre Windows Update estigui actiu.",
+        "system volume information": "Punts de restauració i metadades internes d'NTFS. Protegida pel sistema; no convé tocar-la.",
+        "hiberfil.sys": "Fitxer d'hibernació i inici ràpid de Windows (proporcional a la RAM). Protegit pel sistema.",
+        "pagefile.sys": "Fitxer de paginació (memòria virtual de Windows). Protegit i necessari per a l'estabilitat.",
+        "swapfile.sys": "Fitxer d'intercanvi lleuger per a aplicacions modernes de Windows. Protegit pel sistema.",
+        "installer": "Paquets d'instal·lació i desinstal·lació (.msi/.msp). No convé esborrar-lo o fallaran desinstal·lacions.",
+        "driverstore": "Repositori oficial de controladors de maquinari de Windows. Protegit per evitar fallades.",
+        "windows.old": "Còpia de seguretat d'una versió anterior de Windows. Es pot netejar amb l'Alliberador d'espai.",
+        "appdata": "Configuració, memòries cau i dades locals d'aplicacions. Entra-hi per revisar memòries cau sense esborrar l'arrel.",
+        "temp": "Fitxers temporals d'aplicacions i del sistema. Normalment és segur netejar els antics.",
+        "cache": "Memòria cau temporal per carregar més ràpid; normalment es pot buidar sense perdre dades personals.",
+        "crashdumps": "Bolcats de memòria després de tancaments inesperats. Es poden eliminar si no depures cap fallada.",
+        "downloads": "La teva carpeta de Descàrregues: sol acumular instal·ladors antics, comprimits i vídeos.",
+        "videos": "Enregistraments, clips i captures de pantalla: els fitxers multimèdia solen ocupar desenes de GB.",
+        "programdata": "Dades compartides pels programes instal·lats. Protegida contra esborrat accidental.",
+        "program files": "Carpeta oficial de programes de Windows. Fes servir Desinstal·lar programes en lloc d'esborrar carpetes.",
+        "$recycle.bin": "Paperera de Reciclatge de Windows. Pots buidar-la des de l'escriptori si ja no necessites recuperar fitxers.",
+        "node_modules": "Dependències descarregades de projectes JavaScript/Node.js. Es poden esborrar si ja no hi treballes.",
+        "venv": "Entorn virtual de Python d'un projecte de desenvolupament. Es pot recrear fàcilment amb pip.",
+    },
+}
+
+_STORAGE_KEY_ALIASES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("winsxs",), "winsxs"),
+    (("softwaredistribution",), "softwaredistribution"),
+    (("system volume information",), "system volume information"),
+    (("hiberfil.sys",), "hiberfil.sys"),
+    (("pagefile.sys",), "pagefile.sys"),
+    (("swapfile.sys",), "swapfile.sys"),
+    (("windows\\installer",), "installer"),
+    (("driverstore",), "driverstore"),
+    (("windows.old",), "windows.old"),
+    (("appdata",), "appdata"),
+    (("crashdumps",), "crashdumps"),
+    (("gpucache", "code cache", "dxcache", "d3dscache", "shadercache", "cache"), "cache"),
+    (("temp", "tmp"), "temp"),
+    (("downloads", "descargas", "descàrregues"), "downloads"),
+    (("videos", "vídeos", "captures", "capturas"), "videos"),
+    (("programdata",), "programdata"),
+    (("program files (x86)", "program files"), "program files"),
+    (("$recycle.bin",), "$recycle.bin"),
+    (("node_modules",), "node_modules"),
+    ((".venv", "venv"), "venv"),
+)
+
+
+def explain_storage_item(node: StorageNode) -> str:
+    """Devuelve una explicación clara de por qué un archivo o carpeta ocupa espacio."""
+    lang = get_language()
+    tr_map = _STORAGE_EXPLANATIONS.get(lang, _STORAGE_EXPLANATIONS["es"])
+    name_low = node.name.lower()
+    path_low = node.path.lower()
+
+    for patterns, key in _STORAGE_KEY_ALIASES:
+        if any(pat == name_low or pat in path_low.split("\\")[-2:] or ( "\\" in pat and pat in path_low) for pat in patterns):
+            return tr_map[key]
+
+    if node.protected:
+        if lang == "en":
+            return f"Protected system item ({node.protected_reason}). Do not delete manually."
+        if lang == "ca":
+            return f"Element protegit del sistema ({node.protected_reason}). No l'esborris manualment."
+        return f"Elemento protegido del sistema ({node.protected_reason}). No conviene borrarlo manualmente."
+
+    if lang == "en":
+        return "User/application folder or file. Review its contents or click 'What is this? (AI)' for details."
+    if lang == "ca":
+        return "Carpeta o fitxer d'usuari/aplicació. Revisa'n el contingut o prem 'Què és això? (IA)' per a més detalls."
+    return "Carpeta o archivo de usuario/aplicación. Revisa su contenido o pulsa '¿Qué es esto? (IA)' para analizarlo."

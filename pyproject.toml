@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-assistant"
-version = "0.12.0"
+version = "0.12.1"
 description = "Asistente personal de escritorio para optimizar y automatizar tareas en Windows."
 authors = [{ name = "PirriDev - Pau C. Fàbregas" }]
 readme = "README.md"
