@@ -24,8 +24,8 @@ def _get_app() -> QApplication:
 
 
 def test_five_themes_exist_and_generate_valid_qss(tmp_path: Path) -> None:
-    assert len(THEMES) == 5
-    for key in ("purple_orange", "nordic_night", "serene_forest", "graphite_amber", "soft_daylight"):
+    assert len(THEMES) == 6
+    for key in ("purple_orange", "nordic_night", "serene_forest", "graphite_amber", "soft_daylight", "crimson_velvet"):
         assert key in THEMES
         qss_normal = build_stylesheet(THEMES[key], large_font=False)
         qss_large = build_stylesheet(THEMES[key], large_font=True)
@@ -41,11 +41,13 @@ def test_system_specs_dialog_and_theme_switching() -> None:
     _get_app()
     window = MainWindow(Settings(), PolicyEngine(True), minimize_to_tray=False)
 
-    assert window.theme_combo.count() == 5
+    assert window.theme_combo.count() == 6
     assert hasattr(window, "btn_specs")
 
     window.apply_theme("nordic_night")
     assert window._current_theme == "nordic_night"
+    window.apply_theme("crimson_velvet")
+    assert window._current_theme == "crimson_velvet"
     window.apply_theme("soft_daylight")
     assert window._current_theme == "soft_daylight"
     window.apply_theme("purple_orange")

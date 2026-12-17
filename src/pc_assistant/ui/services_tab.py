@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -156,6 +157,7 @@ class ServicesOptimizationTab(QWidget):
         root.addWidget(self.services_loader)
 
         self.subtabs = QTabWidget()
+        self.subtabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.subtabs.addTab(self._build_services_subtab(), tr("srv_sub_services"))
         self.subtabs.addTab(self._build_tweaks_subtab(), tr("srv_sub_tweaks"))
         root.addWidget(self.subtabs, 1)
@@ -172,6 +174,7 @@ class ServicesOptimizationTab(QWidget):
         layout.addWidget(self.lbl_services_hint)
 
         self.services_table = QTableWidget(0, 5)
+        self.services_table.setMinimumHeight(150)
         self.services_table.setHorizontalHeaderLabels(
             [tr("col_service"), tr("col_desc"), tr("col_impact"), tr("col_status"), tr("col_action")]
         )
@@ -191,6 +194,7 @@ class ServicesOptimizationTab(QWidget):
         layout.addWidget(self.lbl_tweaks_hint)
 
         self.tweaks_table = QTableWidget(0, 5)
+        self.tweaks_table.setMinimumHeight(150)
         self.tweaks_table.setHorizontalHeaderLabels(
             [tr("col_tweak"), tr("col_desc"), tr("col_scope"), tr("col_status"), tr("col_action")]
         )

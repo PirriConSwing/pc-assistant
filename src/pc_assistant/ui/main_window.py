@@ -305,8 +305,15 @@ class MainWindow(QMainWindow):
         self._last_startup_apps: list[StartupApp] = []
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
-        self.setMinimumSize(820, 600)
-        self.resize(1040, 700)
+        self.setMinimumSize(940, 680)
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            init_w = max(self.minimumWidth(), min(1160, avail.width() - 40))
+            init_h = max(self.minimumHeight(), min(780, avail.height() - 40))
+            self.resize(init_w, init_h)
+        else:
+            self.resize(1160, 780)
 
         self._ai_pulse_state = False
         self._ai_pulse_timer = QTimer(self)
