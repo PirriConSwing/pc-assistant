@@ -42,7 +42,7 @@
 
 | Provider | Free Tier / Local | Tool Calling | Notes |
 | :--- | :---: | :---: | :--- |
-| **Google Gemini** (`gemini-3.5-flash-lite`) | Yes (AI Studio) | Full native AFC | Default recommended provider |
+| **Google Gemini** (`gemini-3.5-flash-lite`) | Yes ([Get free key](https://aistudio.google.com/apikey)) | Full native AFC | Default recommended provider |
 | **Groq** (`llama-3.3-70b-versatile`) | Yes | Context-injected | Ultra-fast OpenAI-compatible API |
 | **OpenRouter** (`:free` models) | Yes | Context-injected | Access multiple models with 1 key |
 | **Ollama** (`llama3.2`, `qwen2.5:7b`) | 100% Local | Context-injected | Private, offline, no API key required |
@@ -63,7 +63,7 @@
 1. Go to [**Releases**](../../releases) and download `PC-Assistant-v0.12.3-Portable.zip` (or latest).
    > **Note for previous versions (`< v0.12.3`):** Earlier releases are deprecated for 1-click self-updating. Download `v0.12.3` manually once (keeping your `.env` and `data/` folder) and 1-click updates will work automatically from `v0.12.3` onwards.
 2. Unzip anywhere and double-click `PC-Assistant.exe`.
-3. On first launch, use **Environment Check** or click **`⚡ Enable AI Plan`** in the top-right corner to paste a free Gemini/Groq/OpenRouter key (or pick local Ollama).
+3. On first launch, use **Environment Check** or click **`⚡ Enable AI Plan`** in the top-right corner to paste a free key from [Google AI Studio](https://aistudio.google.com/apikey) (or Groq/OpenRouter, or pick local Ollama).
 
 #### Option B — Run from Source (Developers)
 ```powershell
@@ -116,7 +116,7 @@ pytest -v
 
 | Proveedor | Nivel Gratuito / Local | Tool Calling | Notas |
 | :--- | :---: | :---: | :--- |
-| **Google Gemini** (`gemini-3.5-flash-lite`) | Sí (AI Studio) | Nativo (AFC) | Proveedor recomendado por defecto |
+| **Google Gemini** (`gemini-3.5-flash-lite`) | Sí ([Clave gratis](https://aistudio.google.com/apikey)) | Nativo (AFC) | Proveedor recomendado por defecto |
 | **Groq** (`llama-3.3-70b-versatile`) | Sí | Contexto inyectado | API compatible con OpenAI ultra rápida |
 | **OpenRouter** (modelos `:free`) | Sí | Contexto inyectado | Múltiples modelos con una sola clave |
 | **Ollama** (`llama3.2`, `qwen2.5:7b`) | 100% Local | Contexto inyectado | Privado, sin Internet ni API Key |
@@ -137,7 +137,7 @@ pytest -v
 1. Ve a [**Releases**](../../releases) y descarga `PC-Assistant-v0.12.3-Portable.zip` (o la última versión).
    > **Aviso para versiones anteriores (`< v0.12.3`):** Las versiones previas quedan obsoletas para el actualizador automático. Descarga `v0.12.3` manualmente esta única vez (conservando tu `.env` y carpeta `data/`) y a partir de `v0.12.3` las actualizaciones en 1 clic funcionarán automáticamente.
 2. Descomprime en cualquier carpeta y abre `PC-Assistant.exe`.
-3. Al arrancar por primera vez, usa **Estado del Entorno** o pulsa **`⚡ Activar Plan IA`** arriba a la derecha para pegar una clave gratuita de Gemini/Groq/OpenRouter (o elegir Ollama local).
+3. Al arrancar por primera vez, usa **Estado del Entorno** o pulsa **`⚡ Activar Plan IA`** arriba a la derecha para pegar una clave gratuita de [Google AI Studio](https://aistudio.google.com/apikey) (o Groq/OpenRouter, o elegir Ollama local).
 
 #### Opción B — Desde código fuente (Desarrolladores)
 ```powershell
@@ -184,7 +184,7 @@ pytest -v
 
 | Proveïdor | Nivell Gratuït / Local | Tool Calling | Notes |
 | :--- | :---: | :---: | :--- |
-| **Google Gemini** (`gemini-3.5-flash-lite`) | Sí (AI Studio) | Natiu (AFC) | Proveïdor recomanat per defecte |
+| **Google Gemini** (`gemini-3.5-flash-lite`) | Sí ([Clau gratis](https://aistudio.google.com/apikey)) | Natiu (AFC) | Proveïdor recomanat per defecte |
 | **Groq** (`llama-3.3-70b-versatile`) | Sí | Context injectat | API compatible amb OpenAI ultra ràpida |
 | **OpenRouter** (models `:free`) | Sí | Context injectat | Múltiples models amb una sola clau |
 | **Ollama** (`llama3.2`, `qwen2.5:7b`) | 100% Local | Context injectat | Privat, sense Internet ni API Key |
@@ -205,7 +205,7 @@ pytest -v
 1. Ves a [**Releases**](../../releases) i descarrega `PC-Assistant-v0.12.3-Portable.zip` (o l'última versió).
    > **Avís per a versions anteriors (`< v0.12.3`):** Les versions prèvies queden obsoletes per a l'actualitzador automàtic. Descarrega `v0.12.3` manualment aquesta única vegada (conservant el teu `.env` i carpeta `data/`) i a partir de `v0.12.3` les actualitzacions en 1 clic funcionaran automàticament.
 2. Descomprimeix en qualsevol carpeta i obre `PC-Assistant.exe`.
-3. A la primera obertura, fes servir **Estat de l'Entorn** o prem **`⚡ Activar Pla IA`** a dalt a la dreta per enganxar una clau gratuïta de Gemini/Groq/OpenRouter (o triar Ollama local).
+3. A la primera obertura, fes servir **Estat de l'Entorn** o prem **`⚡ Activar Pla IA`** a dalt a la dreta per enganxar una clau gratuïta de [Google AI Studio](https://aistudio.google.com/apikey) (o Groq/OpenRouter, o triar Ollama local).
 
 #### Opció B — Des de codi font (Desenvolupadors)
 ```powershell
