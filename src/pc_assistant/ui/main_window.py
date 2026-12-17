@@ -315,6 +315,7 @@ class MainWindow(QMainWindow):
 
         self._build_ui()
         self.apply_theme(self._current_theme)
+        self.apply_translations()
         self._setup_shortcuts()
 
         self._refresh_timer = QTimer(self)
@@ -328,6 +329,7 @@ class MainWindow(QMainWindow):
         root_layout.setSpacing(10)
 
         top_bar = QHBoxLayout()
+        top_bar.setSpacing(6)
         self.brand_logo = BrandLogoWidget()
         self.ai_badge = QLabel()
 
@@ -453,9 +455,14 @@ class MainWindow(QMainWindow):
             "Espacio ocupado en tu unidad principal. Mantener al menos un 15-20% libre "
             "ayuda a que Windows y el SSD rindan bien."
         )
+        self.gpu_gauge = RadialGauge("GPU", alert_threshold=90)
+        self.gpu_gauge.setToolTip(
+            "Uso actual de tu tarjeta gráfica (GPU), memoria VRAM ocupada y temperatura."
+        )
         gauges_row.addWidget(self.cpu_gauge)
         gauges_row.addWidget(self.ram_gauge)
         gauges_row.addWidget(self.disk_gauge)
+        gauges_row.addWidget(self.gpu_gauge)
         layout.addLayout(gauges_row)
 
         self.alert_label = QLabel("Estado: comprobando métricas...")
@@ -560,13 +567,13 @@ class MainWindow(QMainWindow):
         chips_grid = QGridLayout()
         chips_grid.setSpacing(6)
         quick_prompts = [
-            ("Estado del PC", "estado"),
-            ("Optimizar apps activas", "Analiza las aplicaciones activas que más consumen en mi PC y sugiéreme cómo optimizarlas."),
-            ("Optimizar para juegos", "Dame ajustes concretos para que mis juegos rindan mejor y consuman lo mínimo respetando mi configuración térmica."),
-            ("Diagnóstico de red", "Haz un diagnóstico rápido de mi red (latencia al router, Internet y procesos con más conexiones) y dime si hay algún cuello de botella."),
+            ("chip_status", "estado"),
+            ("chip_opt_apps", "Analiza las aplicaciones activas que más consumen en mi PC y sugiéreme cómo optimizarlas."),
+            ("chip_opt_games", "Dame ajustes concretos para que mis juegos rindan mejor y consuman lo mínimo respetando mi configuración térmica."),
+            ("chip_net_diag", "Haz un diagnóstico rápido de mi red (latencia al router, Internet y procesos con más conexiones) y dime si hay algún cuello de botella."),
         ]
-        for idx, (label, prompt) in enumerate(quick_prompts):
-            chip = QPushButton(label)
+        for idx, (label_key, prompt) in enumerate(quick_prompts):
+            chip = QPushButton(tr(label_key))
             chip.setObjectName("chipBtn")
             chip.clicked.connect(lambda _checked=False, p=prompt: self.send_preset_message(p))
             self._chat_chips.append(chip)
@@ -574,12 +581,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(chips_grid)
 
         self.chat_feed = ChatFeed()
-        self.chat_feed.add_message(
-            "PC Assistant",
-            "Hola. Pregúntame cómo optimizar juegos, Discord, Chrome o cualquier app de tu PC, "
-            "pídeme alternativas más ligeras o usa acciones rápidas como 'estado', 'limpiar' u 'organizar <ruta>'.",
-            is_user=False,
-        )
+        self.chat_feed.add_message("PC Assistant", tr("chat_welcome"), is_user=False)
         layout.addWidget(self.chat_feed, 1)
 
         # Compositor inferior: entrada de mensaje + barra discreta de modelo y acciones de IA
@@ -592,6 +594,9 @@ class MainWindow(QMainWindow):
         input_row = QHBoxLayout()
         input_row.setSpacing(8)
         self.chat_input = QLineEdit()
+        chip_keys = ("chip_status", "chip_opt_apps", "chip_opt_games", "chip_net_diag")
+        for chip, key in zip(self._chat_chips, chip_keys):
+            chip.setText(tr(key))
         self.chat_input.setPlaceholderText(tr("chat_placeholder"))
         self.chat_input.returnPressed.connect(self.send_chat_message)
 
@@ -707,7 +712,7 @@ class MainWindow(QMainWindow):
         palette = get_theme(self._current_theme)
         self.setStyleSheet(build_stylesheet(palette, large_font=self._large_font))
 
-        for gauge in (self.cpu_gauge, self.ram_gauge, self.disk_gauge):
+        for gauge in (self.cpu_gauge, self.ram_gauge, self.disk_gauge, self.gpu_gauge):
             gauge.set_palette_colors(
                 card_bg=palette.card,
                 border=palette.border,
@@ -763,6 +768,9 @@ class MainWindow(QMainWindow):
         self.btn_clear_chat.setText(tr("btn_clear_chat"))
         self.btn_specs.setText(tr("btn_specs"))
         self.btn_send.setText(tr("btn_send"))
+        chip_keys = ("chip_status", "chip_opt_apps", "chip_opt_games", "chip_net_diag")
+        for chip, key in zip(self._chat_chips, chip_keys):
+            chip.setText(tr(key))
         self.chat_input.setPlaceholderText(tr("chat_placeholder"))
         self.status_bar_label.setText(tr("ready"))
         self.lbl_proc_title.setText(tr("top_procs_title"))
@@ -784,12 +792,8 @@ class MainWindow(QMainWindow):
     def clear_chat_conversation(self) -> None:
         self.chat_feed.clear_messages()
         self.chat_engine.history.clear()
-        self.chat_feed.add_message(
-            "PC Assistant",
-            "Conversación reiniciada. ¿En qué te ayudo ahora?",
-            is_user=False,
-        )
-        self.status_bar_label.setText("Historial del chat limpiado.")
+        self.chat_feed.add_message("PC Assistant", tr("chat_welcome"), is_user=False)
+        self.status_bar_label.setText(tr("status_chat_cleared"))
 
     def _toggle_ai_pulse(self) -> None:
         self._ai_pulse_state = not self._ai_pulse_state
@@ -910,16 +914,24 @@ class MainWindow(QMainWindow):
 
         if snap.disks:
             main_disk = snap.disks[0]
-            self.disk_gauge.set_metrics(main_disk.percent, f"{main_disk.free_gb} GB libres")
+            self.disk_gauge.set_metrics(main_disk.percent, tr("disk_free_fmt").format(gb=main_disk.free_gb))
+
+        if snap.gpu and snap.gpu.available:
+            used_gb = snap.gpu.vram_used_mb / 1024.0
+            total_gb = snap.gpu.vram_total_mb / 1024.0
+            temp_part = f" · {snap.gpu.temp_c:.0f}°C" if snap.gpu.temp_c is not None else ""
+            self.gpu_gauge.set_metrics(snap.gpu.util_percent, f"{used_gb:.1f}/{total_gb:.1f} GB{temp_part}")
+        else:
+            self.gpu_gauge.set_metrics(0.0, tr("gpu_not_detected"))
 
         if snap.alerts:
-            self.alert_label.setText("Alertas: " + "  ·  ".join(snap.alerts))
+            self.alert_label.setText(tr("status_alerts_prefix") + "  ·  ".join(snap.alerts))
             self.alert_label.setStyleSheet(
                 "background-color: #361a2d; color: #ff9999; border: 1px solid #6e2c4a; "
                 "border-radius: 12px; padding: 8px 14px; font-weight: 600;"
             )
         else:
-            self.alert_label.setText("Estado: sistema saludable (sin alertas)")
+            self.alert_label.setText(tr("status_healthy"))
             self.alert_label.setStyleSheet(
                 "background-color: #1f1633; color: #a7f3d0; border: 1px solid #352457; "
                 "border-radius: 12px; padding: 8px 14px; font-weight: 600;"
@@ -932,7 +944,7 @@ class MainWindow(QMainWindow):
             self.proc_table.setItem(row, 2, QTableWidgetItem(f"{proc.memory_mb:.1f}"))
             self.proc_table.setItem(row, 3, QTableWidgetItem(f"{proc.memory_percent:.1f}%"))
 
-        self.status_bar_label.setText("Métricas actualizadas.")
+        self.status_bar_label.setText(tr("status_metrics_updated"))
         self.snapshot_updated.emit(snap)
 
     def refresh_startup_apps(self, apps: list[StartupApp] | None = None) -> None:
@@ -958,7 +970,7 @@ class MainWindow(QMainWindow):
             )
             self.startup_table.setCellWidget(row, 3, btn)
 
-        self.status_bar_label.setText(f"Inicio de Windows: {len(items)} aplicación(es) detectada(s).")
+        self.status_bar_label.setText(tr("status_startup_count").format(count=len(items)))
 
     def toggle_startup_app(self, app_name: str, enable: bool) -> None:
         """Solicita confirmación y activa/desactiva una app al inicio de Windows."""
@@ -1044,14 +1056,14 @@ class MainWindow(QMainWindow):
         if not text:
             return
         self.chat_input.clear()
-        self.chat_feed.add_message("Tú", text, is_user=True)
-        self.chat_feed.show_typing("Pensando")
+        self.chat_feed.add_message(tr("chat_you"), text, is_user=True)
+        self.chat_feed.show_typing(tr("chat_thinking"))
         self.chat_input.setEnabled(False)
         self.btn_send.setEnabled(False)
         for chip in self._chat_chips:
             chip.setEnabled(False)
-        self.btn_send.setText("Pensando...")
-        self.status_bar_label.setText("Pensando...")
+        self.btn_send.setText(tr("status_thinking"))
+        self.status_bar_label.setText(tr("status_thinking"))
 
         worker = ChatWorker(text, self.chat_engine)
         worker.finished_reply.connect(self._on_chat_reply)
@@ -1064,10 +1076,10 @@ class MainWindow(QMainWindow):
         self.btn_send.setEnabled(True)
         for chip in self._chat_chips:
             chip.setEnabled(True)
-        self.btn_send.setText("Enviar")
+        self.btn_send.setText(tr("btn_send"))
         self.chat_input.setEnabled(True)
         self.chat_input.setFocus()
-        self.status_bar_label.setText("Listo.")
+        self.status_bar_label.setText(tr("ready"))
         self.chat_feed.add_message("PC Assistant", reply.text, is_user=False)
 
         if reply.pending_plan is not None:
@@ -1091,10 +1103,10 @@ class MainWindow(QMainWindow):
         self.btn_send.setEnabled(True)
         for chip in self._chat_chips:
             chip.setEnabled(True)
-        self.btn_send.setText("Enviar")
+        self.btn_send.setText(tr("btn_send"))
         self.chat_input.setEnabled(True)
         self.chat_input.setFocus()
-        self.status_bar_label.setText("Error en el chat.")
+        self.status_bar_label.setText(tr("status_chat_error"))
         self.chat_feed.add_message("PC Assistant", f"Error: {err}", is_user=False)
 
     def prepare_for_quit(self) -> None:

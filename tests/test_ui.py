@@ -98,6 +98,7 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert window.model_combo.count() >= 1
     assert hasattr(window, "brand_logo")
     assert not window.brand_logo.emblem_label.pixmap().isNull()
+    assert hasattr(window, "gpu_gauge")
     assert hasattr(window, "btn_ai_config")
     assert hasattr(window, "ai_badge")
     assert hasattr(window, "chat_composer")
@@ -186,3 +187,18 @@ def test_environment_check_dialog_shows_all_ready_when_ai_configured() -> None:
     dlg = EnvironmentCheckDialog(main_window=window)
     assert "Todo listo" in dlg.summary_banner.text()
     window.prepare_for_quit()
+
+
+def test_main_window_starts_fully_translated_when_english_configured() -> None:
+    _get_app()
+    en_settings = Settings(app_language="en", ai_provider="gemini", gemini_api_key="test-key")
+    window = MainWindow(settings=en_settings, policy=PolicyEngine(True), minimize_to_tray=False)
+    try:
+        assert "Optimizer" in window.windowTitle()
+        assert window.btn_refresh.text() == "Refresh"
+        assert "Windows Startup:" in window.status_bar_label.text() or window.status_bar_label.text() == "Ready."
+        assert window.services_tab.services_table.horizontalHeaderItem(0).text() == "Service"
+        assert window._chat_chips[0].text() == "PC Status"
+    finally:
+        set_language("es")
+        window.prepare_for_quit()
