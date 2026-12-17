@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import deque
+
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
@@ -575,3 +577,130 @@ class BrandLogoWidget(QWidget):
         self.subtitle_label.setStyleSheet(
             f"background: transparent; font-size: 9.5px; font-weight: 700; letter-spacing: 1.3px; color: {muted_hex};"
         )
+
+
+class NetworkSparklineWidget(QWidget):
+    """Tira compacta (48px) con gráfica en vivo de bajada/subida de los últimos 60s."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFixedHeight(48)
+        self._down_samples: deque[float] = deque([0.0] * 40, maxlen=40)
+        self._up_samples: deque[float] = deque([0.0] * 40, maxlen=40)
+        self._peak_mbps: float = 0.0
+        self._live_label = "En vivo"
+        self._peak_label = "Pico"
+
+        self._card_bg = QColor("#1d1430")
+        self._border = QColor("#362559")
+        self._accent = QColor("#ffb36b")
+        self._secondary = QColor("#a7f3d0")
+        self._text = QColor("#f3ecff")
+        self._muted = QColor("#b8a7dc")
+
+    def set_palette_colors(
+        self,
+        card_bg: str,
+        border: str,
+        accent: str,
+        secondary: str,
+        text: str,
+        muted: str,
+    ) -> None:
+        self._card_bg = QColor(card_bg)
+        self._border = QColor(border)
+        self._accent = QColor(accent)
+        self._secondary = QColor(secondary)
+        self._text = QColor(text)
+        self._muted = QColor(muted)
+        self.update()
+
+    def set_labels(self, live_label: str, peak_label: str) -> None:
+        self._live_label = live_label
+        self._peak_label = peak_label
+        self.update()
+
+    def push_sample(self, down_mbps: float, up_mbps: float) -> None:
+        d = max(0.0, round(down_mbps, 2))
+        u = max(0.0, round(up_mbps, 2))
+        self._down_samples.append(d)
+        self._up_samples.append(u)
+        self._peak_mbps = max(self._peak_mbps, d, u)
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # type: ignore[override]
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        rect = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
+        painter.setBrush(self._card_bg)
+        painter.setPen(QPen(self._border, 1.0))
+        painter.drawRoundedRect(rect, 12.0, 12.0)
+
+        readout_w = min(285.0, max(190.0, self.width() * 0.36))
+        plot_rect = QRectF(14.0, 8.0, max(60.0, self.width() - readout_w - 22.0), self.height() - 16.0)
+
+        max_val = max(1.0, max(self._down_samples), max(self._up_samples))
+        n = len(self._down_samples)
+
+        def _points(samples: deque[float]) -> list[QPointF]:
+            step = plot_rect.width() / max(1, n - 1)
+            pts: list[QPointF] = []
+            for idx, val in enumerate(samples):
+                x = plot_rect.left() + idx * step
+                ratio = min(1.0, val / max_val)
+                y = plot_rect.bottom() - ratio * plot_rect.height()
+                pts.append(QPointF(x, y))
+            return pts
+
+        down_pts = _points(self._down_samples)
+        up_pts = _points(self._up_samples)
+
+        if len(down_pts) >= 2:
+            fill_path = QPainterPath()
+            fill_path.moveTo(plot_rect.left(), plot_rect.bottom())
+            for pt in down_pts:
+                fill_path.lineTo(pt)
+            fill_path.lineTo(plot_rect.right(), plot_rect.bottom())
+            fill_path.closeSubpath()
+
+            fill_col = QColor(self._accent)
+            fill_col.setAlpha(38)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(fill_col)
+            painter.drawPath(fill_path)
+
+            up_path = QPainterPath()
+            up_path.moveTo(up_pts[0])
+            for pt in up_pts[1:]:
+                up_path.lineTo(pt)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(self._secondary, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            painter.drawPath(up_path)
+
+            down_path = QPainterPath()
+            down_path.moveTo(down_pts[0])
+            for pt in down_pts[1:]:
+                down_path.lineTo(pt)
+            painter.setPen(QPen(self._accent, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            painter.drawPath(down_path)
+
+        cur_down = self._down_samples[-1] if self._down_samples else 0.0
+        cur_up = self._up_samples[-1] if self._up_samples else 0.0
+        text_rect = QRectF(plot_rect.right() + 10.0, 4.0, self.width() - plot_rect.right() - 20.0, self.height() - 8.0)
+
+        painter.setPen(self._text)
+        painter.setFont(QFont("Segoe UI Variable Text", 9, QFont.Weight.DemiBold))
+        painter.drawText(
+            QRectF(text_rect.left(), text_rect.top(), text_rect.width(), text_rect.height() * 0.55),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            f"● {self._live_label}: ↓ {cur_down:.1f}  ↑ {cur_up:.1f} Mbps",
+        )
+        painter.setPen(self._muted)
+        painter.setFont(QFont("Segoe UI Variable Text", 8))
+        painter.drawText(
+            QRectF(text_rect.left(), text_rect.top() + text_rect.height() * 0.5, text_rect.width(), text_rect.height() * 0.5),
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            f"{self._peak_label}: {self._peak_mbps:.1f} Mbps",
+        )
+        painter.end()

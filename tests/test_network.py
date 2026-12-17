@@ -194,3 +194,21 @@ def test_build_nic_property_commands_uses_registry_value_no_restart_and_single_r
     assert "-RegistryKeyword 'EnableGreenEthernet' -RegistryValue '0' -NoRestart" in cmds[0]
     assert "-RegistryKeyword 'PowerSavingMode' -RegistryValue '0' -NoRestart" in cmds[1]
     assert cmds[2] == "Restart-NetAdapter -Name 'Ethernet'"
+
+
+def test_network_sparkline_samples_and_visibility_timer() -> None:
+    _get_app()
+    tab = NetworkTab(policy=PolicyEngine(True))
+    assert tab._live_net_timer.isActive() is False
+
+    for i in range(45):
+        tab.sparkline.push_sample(float(i), float(i) * 0.5)
+
+    assert len(tab.sparkline._down_samples) == 40
+    assert tab.sparkline._peak_mbps == 44.0
+
+    tab.show()
+    assert tab._live_net_timer.isActive() is True
+    tab.hide()
+    assert tab._live_net_timer.isActive() is False
+    tab.shutdown_workers()

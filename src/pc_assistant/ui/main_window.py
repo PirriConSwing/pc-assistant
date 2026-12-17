@@ -738,6 +738,7 @@ class MainWindow(QMainWindow):
                 text_hex=palette.text,
             )
         )
+        self.network_tab.apply_theme(palette)
         self._update_ai_badge()
 
     def toggle_font_scale(self, large: bool) -> None:

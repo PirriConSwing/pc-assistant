@@ -143,6 +143,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "net_loading_lan": "Escaneando dispositivos en la red local...",
         "net_loading_wifi": "Analizando canales Wi-Fi cercanos y latencia DNS...",
         "int_loading_fmt": "Ejecutando {title} (puede tardar {time})...",
+        "net_live_label": "En vivo",
+        "net_peak_label": "Pico",
         "ready": "Listo.",
     },
     "en": {
@@ -281,6 +283,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "net_loading_lan": "Scanning devices on the local network...",
         "net_loading_wifi": "Analyzing nearby Wi-Fi channels and DNS latency...",
         "int_loading_fmt": "Running {title} (may take {time})...",
+        "net_live_label": "Live",
+        "net_peak_label": "Peak",
         "ready": "Ready.",
     },
     "ca": {
@@ -419,6 +423,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "net_loading_lan": "Escanejant dispositius a la xarxa local...",
         "net_loading_wifi": "Analitzant canals Wi-Fi propers i latència DNS...",
         "int_loading_fmt": "Executant {title} (pot trigar {time})...",
+        "net_live_label": "En viu",
+        "net_peak_label": "Pic",
         "ready": "Llest.",
     },
 }

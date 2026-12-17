@@ -67,3 +67,20 @@ def test_save_ai_settings_and_language_to_custom_env(tmp_path: Path) -> None:
     assert "AI_BASE_URL=https://api.groq.com/openai/v1" in text
     assert "GROQ_API_KEY=gsk_test_123" in text
     assert "APP_LANGUAGE=ca" in text
+
+
+def test_i18n_key_parity_and_qt_ampersand_escaping() -> None:
+    import re
+    from pc_assistant.i18n import TRANSLATIONS
+
+    es_keys = set(TRANSLATIONS["es"].keys())
+    en_keys = set(TRANSLATIONS["en"].keys())
+    ca_keys = set(TRANSLATIONS["ca"].keys())
+    assert es_keys == en_keys == ca_keys
+
+    qt_prefixes = ("tab_", "btn_", "net_sub_", "net_scan_", "srv_analyze", "srv_apply_safe", "srv_sub_")
+    for lang, mapping in TRANSLATIONS.items():
+        for k, val in mapping.items():
+            if k.startswith(qt_prefixes):
+                unescaped = re.sub(r"&&", "", val)
+                assert "&" not in unescaped, f"Unescaped '&' in {lang}.{k}: {val!r}"

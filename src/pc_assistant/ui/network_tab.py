@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import time
 import webbrowser
 
+import psutil
 from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
@@ -64,7 +66,7 @@ from pc_assistant.network.router_adapter import (
     plan_toggle_device_block,
 )
 from pc_assistant.policy import PolicyEngine, RiskLevel
-from pc_assistant.ui.widgets import LoadingBanner, configure_table_columns
+from pc_assistant.ui.widgets import LoadingBanner, NetworkSparklineWidget, configure_table_columns
 
 
 class _AdaptersWorker(QThread):
@@ -292,6 +294,10 @@ class NetworkTab(QWidget):
         self._gateway_ip = "192.168.1.1"
         self._adapter_name = "Ethernet"
         self._devices: list[LanDevice] = []
+        self._last_io: tuple[int, int, float] | None = None
+        self._live_net_timer = QTimer(self)
+        self._live_net_timer.setInterval(1500)
+        self._live_net_timer.timeout.connect(self._sample_live_traffic)
         self._build_ui()
 
     def _build_card(self, title: str, initial: str = "--", tooltip: str = "") -> tuple[QFrame, QLabel, QLabel]:
@@ -370,6 +376,9 @@ class NetworkTab(QWidget):
         cards_row.addWidget(c_rping)
         cards_row.addWidget(c_iping)
         root.addLayout(cards_row)
+
+        self.sparkline = NetworkSparklineWidget()
+        root.addWidget(self.sparkline)
 
         self.lbl_diagnosis = QLabel(tr("net_diag_idle"))
         self.lbl_diagnosis.setWordWrap(True)
@@ -569,6 +578,7 @@ class NetworkTab(QWidget):
         self.btn_gaming_nic.setText(tr("net_gaming_nic"))
         self.btn_flush_dns.setText(tr("net_flush_dns"))
         self.btn_restore.setText(tr("net_restore"))
+        self.sparkline.set_labels(tr("net_live_label"), tr("net_peak_label"))
         self.lbl_devices_hint.setText(tr("net_devices_hint"))
         self.lbl_opt_hint.setText(tr("net_opt_hint"))
         if self.dns_table.rowCount() == 0:
@@ -616,8 +626,49 @@ class NetworkTab(QWidget):
         count = len(adapters) if adapters else self.adapter_combo.count()
         self.lbl_adapters_count.setText(tr("net_adapters_count_fmt").format(count=count))
 
+    def apply_theme(self, palette) -> None:
+        """Sincroniza la tira sparkline con los colores del tema activo."""
+        self.sparkline.set_palette_colors(
+            card_bg=palette.card,
+            border=palette.border,
+            accent=palette.accent,
+            secondary=palette.title_accent,
+            text=palette.text,
+            muted=palette.text_muted,
+        )
+
+    def _sample_live_traffic(self) -> None:
+        try:
+            counters = psutil.net_io_counters()
+            if counters is None:
+                return
+            now = time.monotonic()
+            if self._last_io is None:
+                self._last_io = (counters.bytes_recv, counters.bytes_sent, now)
+                return
+            prev_rx, prev_tx, prev_t = self._last_io
+            dt = max(0.1, now - prev_t)
+            down_mbps = max(0.0, (counters.bytes_recv - prev_rx) * 8.0 / (dt * 1_000_000.0))
+            up_mbps = max(0.0, (counters.bytes_sent - prev_tx) * 8.0 / (dt * 1_000_000.0))
+            self._last_io = (counters.bytes_recv, counters.bytes_sent, now)
+            self.sparkline.push_sample(down_mbps, up_mbps)
+        except Exception:
+            pass
+
+    def showEvent(self, event) -> None:  # type: ignore[override]
+        super().showEvent(event)
+        self._last_io = None
+        self._sample_live_traffic()
+        if not self._live_net_timer.isActive():
+            self._live_net_timer.start()
+
+    def hideEvent(self, event) -> None:  # type: ignore[override]
+        super().hideEvent(event)
+        self._live_net_timer.stop()
+
     def shutdown_workers(self) -> None:
         """Detiene temporizadores y espera brevemente a hilos activos antes de cerrar la app."""
+        self._live_net_timer.stop()
         if hasattr(self, "_adapter_init_timer"):
             self._adapter_init_timer.stop()
         for worker in list(self._workers):
