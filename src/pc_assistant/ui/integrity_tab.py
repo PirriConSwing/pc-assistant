@@ -157,6 +157,8 @@ class IntegrityTab(QWidget):
         self.lbl_info.setText(tr("int_info"))
         self.lbl_admin_state.setText(tr("int_admin_on") if is_user_admin() else tr("int_admin_uac"))
         self.output_console.setPlaceholderText(tr("int_console_placeholder"))
+        if not self.output_console.toPlainText().strip():
+            self.lbl_result_summary.setText(tr("int_summary_idle"))
 
     def _set_buttons_enabled(self, enabled: bool) -> None:
         for btn in self._check_buttons.values():
@@ -198,7 +200,7 @@ class IntegrityTab(QWidget):
             return
 
         self._set_buttons_enabled(False)
-        self.integrity_loader.start(f"Ejecutando {spec.title} (puede tardar {spec.estimated_time})...")
+        self.integrity_loader.start(tr("int_loading_fmt").format(title=spec.title, time=spec.estimated_time))
         self.status_message.emit(f"Ejecutando {spec.title}...")
         self.lbl_result_summary.setText(f"Ejecutando {spec.title}... Por favor espera.")
         self.output_console.setPlainText(f"> {spec.command}\n\nEsperando resultado del proceso elevado...")

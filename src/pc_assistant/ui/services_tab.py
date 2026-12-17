@@ -129,12 +129,12 @@ class ServicesOptimizationTab(QWidget):
         actions = QHBoxLayout()
         actions.setSpacing(8)
         self.btn_analyze = QPushButton(tr("srv_analyze"))
-        self.btn_analyze.setMinimumHeight(34)
+        self.btn_analyze.setMinimumHeight(38)
         self.btn_analyze.setToolTip("Lee el estado actual de servicios, registro, tareas y energía sin modificar nada.")
         self.btn_analyze.clicked.connect(self.refresh_overview)
 
         self.btn_apply_safe = QPushButton(tr("srv_apply_safe"))
-        self.btn_apply_safe.setMinimumHeight(34)
+        self.btn_apply_safe.setMinimumHeight(38)
         self.btn_apply_safe.setToolTip(
             "Desactiva en 1 clic solo telemetría y servicios de impacto cero (sin tocar Xbox ni Windows Search). "
             "Guarda backup reversible."
@@ -143,7 +143,7 @@ class ServicesOptimizationTab(QWidget):
 
         self.btn_restore = QPushButton(tr("srv_restore"))
         self.btn_restore.setObjectName("secondaryBtn")
-        self.btn_restore.setMinimumHeight(34)
+        self.btn_restore.setMinimumHeight(38)
         self.btn_restore.setToolTip("Restaura todos los servicios, ajustes y plan de energía desde data/services_backup.json.")
         self.btn_restore.clicked.connect(self.restore_backup_now)
 
@@ -232,8 +232,8 @@ class ServicesOptimizationTab(QWidget):
 
     def refresh_overview(self) -> None:
         self.btn_analyze.setEnabled(False)
-        self.services_loader.start("Analizando servicios, telemetría, tareas y plan de energía...")
-        self.status_message.emit("Analizando servicios y ajustes de Windows...")
+        self.services_loader.start(tr("srv_scanning"))
+        self.status_message.emit(tr("srv_status_scanning"))
         worker = _ServicesScanWorker()
         worker.finished_data.connect(self.render_overview)
         worker.failed.connect(self._on_scan_error)
@@ -279,7 +279,7 @@ class ServicesOptimizationTab(QWidget):
 
         self._render_services_table(overview)
         self._render_tweaks_table(overview)
-        self.status_message.emit("Análisis de servicios y optimización completado.")
+        self.status_message.emit(tr("srv_status_done"))
 
     def _render_services_table(self, overview: ServicesOverviewSnapshot) -> None:
         self.services_table.setRowCount(len(overview.services))

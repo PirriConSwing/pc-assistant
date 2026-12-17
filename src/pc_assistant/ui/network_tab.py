@@ -331,7 +331,7 @@ class NetworkTab(QWidget):
             "Vuelve a consultar a Windows los adaptadores de red activos de este ordenador."
         )
         self.btn_detect_adapters.clicked.connect(self.load_adapters_async)
-        self.lbl_adapters_count = QLabel("Detectando adaptadores...")
+        self.lbl_adapters_count = QLabel(tr("net_adapters_detecting"))
         self.lbl_adapters_count.setStyleSheet("color: #d4c8f2; font-size: 12px;")
 
         self._populate_adapters()
@@ -371,7 +371,7 @@ class NetworkTab(QWidget):
         cards_row.addWidget(c_iping)
         root.addLayout(cards_row)
 
-        self.lbl_diagnosis = QLabel("Pulsa 'Analizar red' para comprobar latencia, procesos y cuello de botella.")
+        self.lbl_diagnosis = QLabel(tr("net_diag_idle"))
         self.lbl_diagnosis.setWordWrap(True)
         self.lbl_diagnosis.setStyleSheet(
             "background-color: #1f1633; color: #ffd8b3; border: 1px solid #362559; "
@@ -450,7 +450,8 @@ class NetworkTab(QWidget):
         layout.setSpacing(8)
 
         bar = QHBoxLayout()
-        lbl = QLabel("Dispositivos detectados en tu red local (doble clic en Alias o pulsa 'Renombrar'):")
+        lbl = QLabel(tr("net_devices_hint"))
+        self.lbl_devices_hint = lbl
         lbl.setStyleSheet("color: #c7b8e8;")
         self.btn_scan_lan = QPushButton("Escanear red local")
         self.btn_scan_lan.setToolTip(
@@ -525,13 +526,11 @@ class NetworkTab(QWidget):
         top_grid.addWidget(self.btn_restore, 1, 1)
         layout.addLayout(top_grid)
 
-        hint_lbl = QLabel(
-            "Pasa el ratón por encima de cualquier tarjeta o botón para ver qué mide, qué modifica y si es reversible."
-        )
-        hint_lbl.setStyleSheet("color: #a998cc; font-size: 12px;")
-        layout.addWidget(hint_lbl)
+        self.lbl_opt_hint = QLabel(tr("net_opt_hint"))
+        self.lbl_opt_hint.setStyleSheet("color: #a998cc; font-size: 12px;")
+        layout.addWidget(self.lbl_opt_hint)
 
-        self.lbl_wifi_summary = QLabel("Wi-Fi: pulsa 'Analizar Wi-Fi y DNS' para revisar canales cercanos y latencia DNS.")
+        self.lbl_wifi_summary = QLabel(tr("net_wifi_idle"))
         self.lbl_wifi_summary.setWordWrap(True)
         self.lbl_wifi_summary.setStyleSheet("color: #ffd8b3; font-weight: 600;")
         layout.addWidget(self.lbl_wifi_summary)
@@ -570,6 +569,12 @@ class NetworkTab(QWidget):
         self.btn_gaming_nic.setText(tr("net_gaming_nic"))
         self.btn_flush_dns.setText(tr("net_flush_dns"))
         self.btn_restore.setText(tr("net_restore"))
+        self.lbl_devices_hint.setText(tr("net_devices_hint"))
+        self.lbl_opt_hint.setText(tr("net_opt_hint"))
+        if self.dns_table.rowCount() == 0:
+            self.lbl_wifi_summary.setText(tr("net_wifi_idle"))
+        if self.net_proc_table.rowCount() == 0:
+            self.lbl_diagnosis.setText(tr("net_diag_idle"))
 
     def _populate_adapters(self) -> None:
         # Carga instantánea por defecto para no bloquear el arranque; luego detecta en segundo plano
@@ -609,7 +614,7 @@ class NetworkTab(QWidget):
         self._adapter_name = str(self.adapter_combo.currentData() or active_name or "Ethernet")
         self.adapter_combo.blockSignals(False)
         count = len(adapters) if adapters else self.adapter_combo.count()
-        self.lbl_adapters_count.setText(f"{count} adaptador(es) detectado(s) en este PC")
+        self.lbl_adapters_count.setText(tr("net_adapters_count_fmt").format(count=count))
 
     def shutdown_workers(self) -> None:
         """Detiene temporizadores y espera brevemente a hilos activos antes de cerrar la app."""

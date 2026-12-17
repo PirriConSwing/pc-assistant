@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import subprocess
 
 import psutil
 
 from pc_assistant.config import Settings, get_settings
+
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 @dataclass(slots=True)
@@ -33,6 +36,18 @@ class DiskInfo:
 
 
 @dataclass(slots=True)
+class GpuInfo:
+    """Métricas de uso, VRAM y temperatura de la GPU."""
+
+    name: str
+    util_percent: float
+    vram_used_mb: float
+    vram_total_mb: float
+    temp_c: float | None = None
+    available: bool = True
+
+
+@dataclass(slots=True)
 class SystemSnapshot:
     """Foto instantánea del estado del ordenador."""
 
@@ -47,6 +62,7 @@ class SystemSnapshot:
     top_memory_processes: list[ProcessInfo] = field(default_factory=list)
     top_cpu_processes: list[ProcessInfo] = field(default_factory=list)
     alerts: list[str] = field(default_factory=list)
+    gpu: GpuInfo | None = None
 
 
 def _bytes_to_gb(num_bytes: int) -> float:
@@ -78,6 +94,56 @@ def _collect_disks() -> list[DiskInfo]:
             )
         )
     return disks
+
+
+def parse_nvidia_smi_output(text: str) -> GpuInfo | None:
+    """Parsea la salida CSV de nvidia-smi (nombre, util%, vram_usada_mb, vram_total_mb, temp_c)."""
+    for line in (text or "").splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 4:
+            continue
+        try:
+            name = parts[0]
+            util = round(float(parts[1]), 1)
+            used_mb = round(float(parts[2]), 1)
+            total_mb = round(float(parts[3]), 1)
+            temp_c: float | None = None
+            if len(parts) >= 5 and parts[4] and parts[4].lower() not in {"n/a", "[not supported]"}:
+                temp_c = round(float(parts[4]), 1)
+            return GpuInfo(
+                name=name,
+                util_percent=util,
+                vram_used_mb=used_mb,
+                vram_total_mb=total_mb,
+                temp_c=temp_c,
+                available=True,
+            )
+        except ValueError:
+            continue
+    return None
+
+
+def _collect_gpu() -> GpuInfo:
+    """Lee métricas de GPU vía nvidia-smi; si no está disponible, devuelve available=False sin bloquear."""
+    try:
+        proc = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode == 0:
+            parsed = parse_nvidia_smi_output(proc.stdout)
+            if parsed is not None:
+                return parsed
+    except Exception:
+        pass
+    return GpuInfo(name="", util_percent=0.0, vram_used_mb=0.0, vram_total_mb=0.0, temp_c=None, available=False)
 
 
 def _collect_processes(top_n: int = 5) -> tuple[list[ProcessInfo], list[ProcessInfo]]:
@@ -115,6 +181,7 @@ def collect_snapshot(
     vm = psutil.virtual_memory()
     disks = _collect_disks()
     top_mem, top_cpu = _collect_processes(top_n=top_n)
+    gpu_info = _collect_gpu()
 
     alerts: list[str] = []
     if cpu_pct >= cfg.cpu_alert_threshold:
@@ -139,6 +206,7 @@ def collect_snapshot(
         top_memory_processes=top_mem,
         top_cpu_processes=top_cpu,
         alerts=alerts,
+        gpu=gpu_info,
     )
 
 
@@ -149,6 +217,13 @@ def format_snapshot_text(snapshot: SystemSnapshot) -> str:
         f"RAM: {snapshot.ram_used_gb}/{snapshot.ram_total_gb} GB ({snapshot.ram_percent}%, libre: {snapshot.ram_available_gb} GB)",
         "Discos:",
     ]
+    if snapshot.gpu and snapshot.gpu.available:
+        temp_str = f", {snapshot.gpu.temp_c}°C" if snapshot.gpu.temp_c is not None else ""
+        lines.insert(
+            2,
+            f"GPU: {snapshot.gpu.name} — {snapshot.gpu.util_percent}% "
+            f"(VRAM {round(snapshot.gpu.vram_used_mb / 1024, 1)}/{round(snapshot.gpu.vram_total_mb / 1024, 1)} GB{temp_str})",
+        )
     for d in snapshot.disks:
         lines.append(f"  - {d.mountpoint}: {d.used_gb}/{d.total_gb} GB ({d.percent}%, libre: {d.free_gb} GB)")
 
