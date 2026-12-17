@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from pc_assistant.i18n import tr
 from pc_assistant.network.credentials import has_router_credentials
 
 if TYPE_CHECKING:
@@ -82,10 +83,15 @@ class EnvironmentCheckDialog(QDialog):
         btn_recheck.setObjectName("secondaryBtn")
         btn_recheck.clicked.connect(self.refresh_checks)
 
+        btn_updates = QPushButton(tr("btn_check_updates"))
+        btn_updates.setObjectName("secondaryBtn")
+        btn_updates.clicked.connect(lambda: self._main_window.check_updates_async(manual=True))
+
         btn_continue = QPushButton("Continuar")
         btn_continue.clicked.connect(self.accept)
 
         footer.addWidget(btn_recheck)
+        footer.addWidget(btn_updates)
         footer.addStretch(1)
         footer.addWidget(btn_continue)
         self._root.addLayout(footer)
