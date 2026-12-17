@@ -29,11 +29,14 @@
   - Compact **live network sparkline** (real-time bandwidth graph with zero idle cost), 2-hop ping bottleneck diagnosis (LAN Router vs ISP), on-demand Cloudflare speedtest, and Wi-Fi channel congestion scanner.
   - LAN device discovery with editable aliases + encrypted router credentials in **Windows Credential Manager** (`keyring`).
   - Reversible DNS benchmark/changer and Gaming NIC power-saving optimizer with UAC elevation & rollback backup.
-- **Windows Integrity**: Diagnostics and repair of corrupted Windows system files (**DISM, SFC, CHKDSK**) with reinforced confirmation warnings, punctual UAC elevation, and clean output.
+- **Windows Integrity & Disk Space**:
+  - System file repair (**DISM, SFC, CHKDSK**) with reinforced confirmation warnings, punctual UAC elevation, and clean output.
+  - **Disk Space Analyzer**: Static folder tree with clickable breadcrumbs, lazy subfolder expansion, in-place Recycle Bin cleanup, strict anti-deletion lock on critical Windows/AppData/thermal paths, optional **Full scan (Admin)**, built-in *"Why is this so large?"* explanations + **`What is this? (AI)`** button, and a **Drive Health & Detailed SMART (Admin)** bar (SSD wear life, temperature, power-on hours, and read/write errors).
 - **Services & Tweaks**: Centralized control of telemetry/bloat services, privacy & performance tweaks, scheduled tasks, and Windows power plans — includes a **1-click safe profile** and reversible backup while always protecting critical Windows services and thermal/undervolt tools.
+- **Optimization Presets (`Ctrl+6`)**: 4 ready-made profiles (*Balanced / Daily*, *Competitive Gaming*, *Privacy & Quiet*, *Max Performance / Light PC*), **1-click capture of your PC's current active state**, AI-guided + local Python preset wizard, full custom profile CRUD (`data/presets.json`), and reversible backup.
 - **Collapsible Hybrid Multi-AI Chat**: Slide-out lateral chat drawer (`Ctrl+L`) with full **Markdown** rendering (headings, code blocks, tables), quick-action chips, live model selector, and 1-click **AI Plan** setup dialog.
-- **1-Click In-App Auto-Updater**: Checks GitHub Releases and updates the portable app in 1 click while preserving `.env` (API keys) and `data/` (backups & aliases).
-- **Accessibility & Personalization**: **100% localized ES / EN / CA** interface (tabs, tables, and modal dialogs), **6 eye-friendly themes** (5 dark — including *Granate Oscuro* — + 1 soft daylight), custom vector logo & taskbar icon, `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..5`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
+- **1-Click In-App Auto-Updater**: Checks GitHub Releases and updates the portable app in 1 click while cleanly closing the `.exe`, replacing binaries without nesting, and preserving `.env` (API keys) and `data/` (backups, presets & aliases).
+- **Accessibility & Personalization**: **100% localized ES / EN / CA** interface (tabs, tables, and modal dialogs), **6 eye-friendly themes** (5 dark — including *Granate Oscuro* — + 1 soft daylight), pill-bordered tabs, neutral clear buttons with hover status hints, custom vector logo & taskbar icon, `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..6`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
 
 ### 🤖 Supported AI Providers
 
@@ -57,7 +60,8 @@
 ### 🚀 Quick Start
 
 #### Option A — Portable Executable (No Python required)
-1. Go to [**Releases**](../../releases) and download `PC-Assistant-v*-Portable.zip`.
+1. Go to [**Releases**](../../releases) and download `PC-Assistant-v0.12.3-Portable.zip` (or latest).
+   > **Note for previous versions (`< v0.12.3`):** Earlier releases are deprecated for 1-click self-updating. Download `v0.12.3` manually once (keeping your `.env` and `data/` folder) and 1-click updates will work automatically from `v0.12.3` onwards.
 2. Unzip anywhere and double-click `PC-Assistant.exe`.
 3. On first launch, use **Environment Check** or click **`⚡ Enable AI Plan`** in the top-right corner to paste a free Gemini/Groq/OpenRouter key (or pick local Ollama).
 
@@ -99,11 +103,14 @@ pytest -v
   - **Gráfica compacta de red en tiempo real** (sin consumo en reposo), diagnóstico de cuello de botella en 2 saltos (Router LAN vs Operador), test de velocidad bajo demanda (Cloudflare) y escáner de congestión de canales Wi-Fi.
   - Descubrimiento de dispositivos en tu red local con alias editables y credenciales del router cifradas en **Windows Credential Manager** (`keyring`).
   - Comparativa/cambio de DNS y optimización de ahorro de energía en tarjeta de red con elevación UAC puntual y copia de seguridad reversible.
-- **Integridad de Windows**: Diagnóstico y reparación de archivos corruptos del sistema (**DISM, SFC, CHKDSK**) con avisos de confirmación reforzados, elevación UAC puntual y salida limpia.
+- **Integridad de Windows y Espacio en Disco**:
+  - Diagnóstico y reparación de archivos corruptos del sistema (**DISM, SFC, CHKDSK**) con avisos de confirmación reforzados, elevación UAC puntual y salida limpia.
+  - **Espacio en Disco**: Árbol estático de carpetas con breadcrumbs clicables, carga perezosa de subcarpetas, envío reversible a la Papelera sin reseteos, seguro estricto anti-borrado de rutas críticas de Windows/AppData/undervolt, **Escaneo completo (Admin)** opcional, explicaciones *"Por qué ocupa tanto"* + botón **`¿Qué es esto? (IA)`**, y barra de **Salud del Disco + SMART detallado (Admin)** (vida útil SSD, temperatura, horas de uso y errores).
 - **Servicios y Ajustes**: Control centralizado de servicios de telemetría/bloatware, ajustes de privacidad y rendimiento, tareas programadas y planes de energía de Windows — incluye **perfil seguro en 1 clic** y copia de seguridad reversible protegiendo siempre servicios críticos y herramientas de undervolt/térmicas.
+- **Presets de Optimización (`Ctrl+6`)**: 4 perfiles listos para usar (*Equilibrado / Diario*, *Gaming Competitivo*, *Privacidad y Silencio*, *Rendimiento Máximo / PC Modesto*), **captura en 1 clic de tu estado actual** (`Guardar estado actual`), asistente IA + motor local en Python, gestión completa de perfiles propios (`data/presets.json`) y backup reversible.
 - **Chat Desplegable Híbrido Multi-IA**: Panel lateral desplegable (`Ctrl+L`) con renderizado completo de **Markdown** (títulos, bloques de código y tablas), accesos rápidos, selector de modelo en vivo y diálogo **Configurar IA / Plan** en 1 clic.
-- **Actualizador Integrado en 1 Clic**: Comprueba GitHub Releases y actualiza la app portátil en 1 clic preservando `.env` (claves API) y `data/` (backups y alias).
-- **Accesibilidad y Personalización**: Interfaz **100% traducida en ES / EN / CA** (pestañas, tablas y ventanas modales), **6 temas visuales suaves** (5 oscuros — incluyendo *Granate Oscuro* — + 1 claro de día), logo vectorial propio e icono en barra de tareas, escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..5`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
+- **Actualizador Integrado en 1 Clic**: Comprueba GitHub Releases y actualiza la app portátil en 1 clic cerrando limpiamente el `.exe`, reemplazando binarios sin anidar carpetas y preservando `.env` (claves API) y `data/` (backups, presets y alias).
+- **Accesibilidad y Personalización**: Interfaz **100% traducida en ES / EN / CA** (pestañas, tablas y ventanas modales), **6 temas visuales suaves** (5 oscuros — incluyendo *Granate Oscuro* — + 1 claro de día), pestañas borde/pill y botones neutros con micro-hints al pasar el ratón, logo vectorial propio e icono en barra de tareas, escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..6`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
 
 ### 🤖 Proveedores de IA Soportados
 
@@ -127,7 +134,8 @@ pytest -v
 ### 🚀 Inicio Rápido
 
 #### Opción A — Ejecutable Portable (Sin instalar Python)
-1. Ve a [**Releases**](../../releases) y descarga `PC-Assistant-v*-Portable.zip`.
+1. Ve a [**Releases**](../../releases) y descarga `PC-Assistant-v0.12.3-Portable.zip` (o la última versión).
+   > **Aviso para versiones anteriores (`< v0.12.3`):** Las versiones previas quedan obsoletas para el actualizador automático. Descarga `v0.12.3` manualmente esta única vez (conservando tu `.env` y carpeta `data/`) y a partir de `v0.12.3` las actualizaciones en 1 clic funcionarán automáticamente.
 2. Descomprime en cualquier carpeta y abre `PC-Assistant.exe`.
 3. Al arrancar por primera vez, usa **Estado del Entorno** o pulsa **`⚡ Activar Plan IA`** arriba a la derecha para pegar una clave gratuita de Gemini/Groq/OpenRouter (o elegir Ollama local).
 
@@ -163,11 +171,14 @@ pytest -v
   - **Gràfica compacta de xarxa en temps real** (sense consum en repòs), diagnòstic de coll d'ampolla en 2 salts (Router LAN vs Operador), test de velocitat sota demanda (Cloudflare) i escàner de congestió de canals Wi-Fi.
   - Descobriment de dispositius a la xarxa local amb àlies editables i credencials del router xifrades a **Windows Credential Manager** (`keyring`).
   - Comparativa/canvi de DNS i optimització d'estalvi d'energia en targeta de xarxa amb elevació UAC puntual i còpia de seguretat reversible.
-- **Integritat de Windows**: Diagnòstic i reparació d'arxius corruptes del sistema (**DISM, SFC, CHKDSK**) amb avisos de confirmació reforçats, elevació UAC puntual i sortida neta.
+- **Integritat de Windows i Espai en Disc**:
+  - Diagnòstic i reparació d'arxius corruptes del sistema (**DISM, SFC, CHKDSK**) amb avisos de confirmació reforçats, elevació UAC puntual i sortida neta.
+  - **Espai en Disc**: Arbre estàtic de carpetes amb breadcrumbs clicables, càrrega mandrosa de subcarpetes, enviament reversible a la Paperera sense reinicis, segur estricte anti-esborrat de rutes crítiques de Windows/AppData/undervolt, **Escaneig complet (Admin)** opcional, explicacions *"Per què ocupa tant"* + botó **`Què és això? (IA)`**, i barra de **Salut del Disc + SMART detallat (Admin)** (vida útil SSD, temperatura, hores d'ús i errors).
 - **Serveis i Ajustos**: Control centralitzat de serveis de telemetria/bloatware, ajustos de privadesa i rendiment, tasques programades i plans d'energia de Windows — inclou **perfil segur en 1 clic** i còpia de seguretat reversible protegint sempre serveis crítics i eines d'undervolt/tèrmiques.
+- **Presets d'Optimització (`Ctrl+6`)**: 4 perfils llestos per usar (*Equilibrat / Diari*, *Gaming Competitiu*, *Privacitat i Silenci*, *Rendiment Màxim / PC Modest*), **captura en 1 clic de l'estat actual** (`Desar estat actual`), assistent IA + motor local en Python, gestió completa de perfils propis (`data/presets.json`) i còpia reversible.
 - **Xat Desplegable Híbrid Multi-IA**: Tauler lateral desplegable (`Ctrl+L`) amb renderitzat complet de **Markdown** (títols, blocs de codi i taules), accessos ràpids, selector de model en directe i diàleg **Configurar IA / Pla** en 1 clic.
-- **Actualitzador Integrat en 1 Clic**: Comprova GitHub Releases i actualitza l'app portàtil en 1 clic preservant `.env` (claus API) i `data/` (còpies de seguretat i àlies).
-- **Accessibilitat i Personalització**: Interfície **100% traduïda en ES / EN / CA** (pestanyes, taules i finestres modals), **6 temes visuals suaus** (5 foscos — incloent-hi *Granate Oscuro* — + 1 clar de dia), logotip vectorial propi i icona a la barra de tasques, escala de lletra `A+`/`A-`, dreceres de teclat (`Ctrl+1..5`, `F5`, `Ctrl+L`) i assistent **Estat de l'Entorn** a la primera obertura.
+- **Actualitzador Integrat en 1 Clic**: Comprova GitHub Releases i actualitza l'app portàtil en 1 clic tancant netament l'`.exe`, substituint binaris sense niar carpetes i preservant `.env` (claus API) i `data/` (còpies, presets i àlies).
+- **Accessibilitat i Personalització**: Interfície **100% traduïda en ES / EN / CA** (pestanyes, taules i finestres modals), **6 temes visuals suaus** (5 foscos — incloent-hi *Granate Oscuro* — + 1 clar de dia), pestanyes vora/pill i botons neutres amb micro-hints en passar el ratolí, logotip vectorial propi i icona a la barra de tasques, escala de lletra `A+`/`A-`, dreceres de teclat (`Ctrl+1..6`, `F5`, `Ctrl+L`) i assistent **Estat de l'Entorn** a la primera obertura.
 
 ### 🤖 Proveïdors d'IA Suportats
 
@@ -191,7 +202,8 @@ pytest -v
 ### 🚀 Inici Ràpid
 
 #### Opció A — Executable Portable (Sense instal·lar Python)
-1. Ves a [**Releases**](../../releases) i descarrega `PC-Assistant-v*-Portable.zip`.
+1. Ves a [**Releases**](../../releases) i descarrega `PC-Assistant-v0.12.3-Portable.zip` (o l'última versió).
+   > **Avís per a versions anteriors (`< v0.12.3`):** Les versions prèvies queden obsoletes per a l'actualitzador automàtic. Descarrega `v0.12.3` manualment aquesta única vegada (conservant el teu `.env` i carpeta `data/`) i a partir de `v0.12.3` les actualitzacions en 1 clic funcionaran automàticament.
 2. Descomprimeix en qualsevol carpeta i obre `PC-Assistant.exe`.
 3. A la primera obertura, fes servir **Estat de l'Entorn** o prem **`⚡ Activar Pla IA`** a dalt a la dreta per enganxar una clau gratuïta de Gemini/Groq/OpenRouter (o triar Ollama local).
 
