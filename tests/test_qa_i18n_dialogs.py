@@ -14,6 +14,7 @@ from pc_assistant.policy import PolicyEngine
 from pc_assistant.ui.env_check_dialog import EnvironmentCheckDialog
 from pc_assistant.ui.main_window import AIConfigDialog, MainWindow
 from pc_assistant.ui.network_tab import RouterConfigDialog
+from pc_assistant.ui.presets_tab import PresetWizardDialog
 from pc_assistant.ui.specs_dialog import SystemSpecsDialog
 from pc_assistant.ui.update_dialog import UpdateDialog
 from pc_assistant.updater import UpdateInfo
@@ -103,8 +104,9 @@ def test_all_modal_dialogs_have_zero_spanish_leaks_in_english() -> None:
             info=UpdateInfo("0.11.0", "0.12.0", True, "https://example.com", "https://example.com/a.zip", "a.zip", "Notes")
         )
         rtr_dlg = RouterConfigDialog(gateway_ip="192.168.1.1")
+        preset_dlg = PresetWizardDialog(settings=en_settings, policy=PolicyEngine(True), wizard=True)
 
-        for dlg in (specs_dlg, env_dlg, ai_dlg, upd_dlg, rtr_dlg):
+        for dlg in (specs_dlg, env_dlg, ai_dlg, upd_dlg, rtr_dlg, preset_dlg):
             all_text = "\n".join(_collect_widget_texts(dlg))
             for bad in FORBIDDEN_SPANISH_IN_EN:
                 assert bad not in all_text, f"Spanish leak {bad!r} in {type(dlg).__name__}"
@@ -134,6 +136,9 @@ def test_all_modal_dialogs_render_catalan_correctly() -> None:
 
         rtr_dlg = RouterConfigDialog(gateway_ip="192.168.1.1")
         assert "Configurar accés segur al router" in rtr_dlg.windowTitle()
+
+        preset_dlg = PresetWizardDialog(settings=ca_settings, policy=PolicyEngine(True), wizard=True)
+        assert "Assistent de Preset Personalitzat" in preset_dlg.windowTitle()
     finally:
         set_language(prev)
         window.prepare_for_quit()
