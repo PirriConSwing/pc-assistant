@@ -21,6 +21,8 @@ GITHUB_REPO = "PirriConSwing/pc-assistant"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+DETACHED_PROCESS = getattr(subprocess, "DETACHED_PROCESS", 0)
+CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
 
 
 @dataclass(slots=True)
@@ -134,36 +136,57 @@ def build_portable_updater_script(
     app_ps = str(app_dir).replace("'", "''")
     exe_ps = exe_name.replace("'", "''")
     stage_dir = str(Path(tempfile.gettempdir()) / f"pc_assistant_stage_{pid or os.getpid()}").replace("'", "''")
+    log_ps = str(Path(tempfile.gettempdir()) / "pc_assistant_update.log").replace("'", "''")
 
     return (
         "$ErrorActionPreference = 'Stop'\n"
-        f"$targetPid = {int(pid)}\n"
-        "if ($targetPid -gt 0) {\n"
-        "  for ($i = 0; $i -lt 40; $i++) {\n"
-        "    if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }\n"
-        "    Start-Sleep -Milliseconds 250\n"
+        f"$logFile = '{log_ps}'\n"
+        "try {\n"
+        f"  $targetPid = {int(pid)}\n"
+        "  if ($targetPid -gt 0) {\n"
+        "    for ($i = 0; $i -lt 32; $i++) {\n"
+        "      if (-not (Get-Process -Id $targetPid -ErrorAction SilentlyContinue)) { break }\n"
+        "      Start-Sleep -Milliseconds 250\n"
+        "    }\n"
+        "    if (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) {\n"
+        "      Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue\n"
+        "      Start-Sleep -Milliseconds 500\n"
+        "    }\n"
         "  }\n"
-        "}\n"
-        f"$zip = '{zip_ps}'\n"
-        f"$stage = '{stage_dir}'\n"
-        f"$appDir = '{app_ps}'\n"
-        "if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }\n"
-        "Expand-Archive -Path $zip -DestinationPath $stage -Force\n"
-        "$inner = Join-Path $stage 'PC-Assistant'\n"
-        "$src = if (Test-Path $inner) { $inner } else { $stage }\n"
-        "# Preservar .env y data/ del usuario\n"
-        "Get-ChildItem -Path $src -Force | Where-Object { $_.Name -notin @('.env', 'data') } | ForEach-Object {\n"
-        "  $dest = Join-Path $appDir $_.Name\n"
-        "  if ($_.PSIsContainer) {\n"
-        "    Copy-Item -Path $_.FullName -Destination $dest -Recurse -Force\n"
-        "  } else {\n"
-        "    Copy-Item -Path $_.FullName -Destination $dest -Force\n"
+        f"  $zip = '{zip_ps}'\n"
+        f"  $stage = '{stage_dir}'\n"
+        f"  $appDir = '{app_ps}'\n"
+        "  if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }\n"
+        "  Expand-Archive -Path $zip -DestinationPath $stage -Force\n"
+        "  $inner = Join-Path $stage 'PC-Assistant'\n"
+        "  $src = if (Test-Path $inner) { $inner } else { $stage }\n"
+        "  # Preservar .env y data/ del usuario\n"
+        "  Get-ChildItem -Path $src -Force | Where-Object { $_.Name -notin @('.env', 'data') } | ForEach-Object {\n"
+        "    $dest = Join-Path $appDir $_.Name\n"
+        "    if ($_.PSIsContainer) {\n"
+        "      if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }\n"
+        "      Copy-Item -Path $_.FullName -Destination $dest -Recurse -Force\n"
+        "    } else {\n"
+        "      for ($try = 0; $try -lt 5; $try++) {\n"
+        "        try {\n"
+        "          Copy-Item -Path $_.FullName -Destination $dest -Force\n"
+        "          break\n"
+        "        } catch {\n"
+        "          if ($try -eq 4) { throw }\n"
+        "          Start-Sleep -Milliseconds 400\n"
+        "        }\n"
+        "      }\n"
+        "    }\n"
         "  }\n"
+        "  Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue\n"
+        "  Remove-Item -Force $zip -ErrorAction SilentlyContinue\n"
+        f"  $exePath = Join-Path $appDir '{exe_ps}'\n"
+        "  if (Test-Path $exePath) { Start-Process -FilePath $exePath -WorkingDirectory $appDir }\n"
+        "  'OK' | Out-File -FilePath $logFile -Encoding utf8\n"
+        "} catch {\n"
+        "  $_.Exception.Message | Out-File -FilePath $logFile -Encoding utf8\n"
+        "  exit 1\n"
         "}\n"
-        "Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue\n"
-        "Remove-Item -Force $zip -ErrorAction SilentlyContinue\n"
-        f"$exePath = Join-Path $appDir '{exe_ps}'\n"
-        "if (Test-Path $exePath) { Start-Process -FilePath $exePath -WorkingDirectory $appDir }\n"
     )
 
 
@@ -181,7 +204,7 @@ def launch_portable_updater(zip_path: Path, app_dir: Path | None = None) -> bool
     script_path.write_text(script_text, encoding="utf-8")
     subprocess.Popen(
         ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script_path)],
-        creationflags=CREATE_NO_WINDOW,
+        creationflags=DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
         close_fds=True,
     )
     return True

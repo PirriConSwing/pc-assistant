@@ -9,6 +9,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication
 
+from pc_assistant.config import Settings
+from pc_assistant.policy import PolicyEngine
+from pc_assistant.ui.main_window import MainWindow
 from pc_assistant.ui.update_dialog import UpdateDialog
 from pc_assistant.updater import (
     UpdateInfo,
@@ -71,6 +74,8 @@ def test_build_portable_updater_script_preserves_env_and_data(tmp_path: Path) ->
         pid=4321,
     )
     assert "Where-Object { $_.Name -notin @('.env', 'data') }" in script
+    assert "Stop-Process -Id $targetPid -Force" in script
+    assert "Remove-Item -Path $dest -Recurse -Force" in script
     assert "Expand-Archive" in script
     assert "Start-Process -FilePath $exePath" in script
 
@@ -90,3 +95,12 @@ def test_update_dialog_headless_rendering() -> None:
     assert "0.11.0" in dlg.windowTitle()
     assert "Novedades de prueba" in dlg.notes_view.toPlainText()
     assert dlg.progress_bar.isHidden() is True
+
+
+def test_main_window_quit_for_update_emits_quit_requested() -> None:
+    _get_app()
+    win = MainWindow(settings=Settings(), policy=PolicyEngine(), minimize_to_tray=False)
+    emitted: list[bool] = []
+    win.quit_requested.connect(lambda: emitted.append(True))
+    win.quit_for_update()
+    assert emitted == [True]

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import sys
+
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -957,7 +960,7 @@ class MainWindow(QMainWindow):
             return
         dlg = UpdateDialog(
             info=self._latest_update_info,
-            on_restart_requested=self.prepare_for_quit,
+            on_restart_requested=self.quit_for_update,
             parent=self,
         )
         dlg.exec()
@@ -1195,6 +1198,16 @@ class MainWindow(QMainWindow):
         self.chat_input.setFocus()
         self.status_bar_label.setText(tr("status_chat_error"))
         self.chat_feed.add_message("PC Assistant", f"Error: {err}", is_user=False)
+
+    def quit_for_update(self) -> None:
+        """Cierra la aplicación y la bandeja por completo para permitir reemplazar el .exe."""
+        self.prepare_for_quit()
+        self.quit_requested.emit()
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
+        if getattr(sys, "frozen", False):
+            QTimer.singleShot(400, lambda: os._exit(0))
 
     def prepare_for_quit(self) -> None:
         self._force_quit = True
