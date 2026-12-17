@@ -76,7 +76,9 @@ def test_build_portable_updater_script_preserves_env_and_data(tmp_path: Path) ->
     )
     assert "Where-Object { $_.Name -notin @('.env', 'data') }" in script
     assert "Stop-Process -Id $targetPid -Force" in script
+    assert "Get-Process -Name 'PC-Assistant'" in script
     assert "Remove-Item -Path $dest -Recurse -Force" in script
+    assert "for ($try = 0; $try -lt 6; $try++)" in script
     assert "Expand-Archive" in script
     assert "Start-Process -FilePath $exePath" in script
 

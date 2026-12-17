@@ -69,7 +69,7 @@ Copy-Item (Join-Path $proj "LICENSE") (Join-Path $distDir "LICENSE")
 Copy-Item (Join-Path $proj "THIRD_PARTY_NOTICES.md") (Join-Path $distDir "THIRD_PARTY_NOTICES.md")
 
 $readmeFriend = @"
-# PC Assistant v0.5 (Versión Portable para Windows)
+# PC Assistant v$cleanVersion (Versión Portable para Windows)
 
 No necesitas instalar Python ni dependencias.
 
@@ -87,7 +87,7 @@ Para activar el chat inteligente (con formato Markdown, tablas y diagnóstico en
 2. Dentro de PC Assistant, pulsa el botón pulsante **`⚡ Activar Plan IA`** en la esquina superior derecha (no hace falta editar `.env` a mano).
 3. Elige proveedor (Gemini / OpenAI / Claude), tu plan, pega tu clave y pulsa **Guardar y activar**.
 
-## Novedades incluidas en v0.5
+## Novedades incluidas en v$cleanVersion
 - Detección automática del adaptador de red de tu ordenador (`↻ Detectar`).
 - Chat con renderizado completo de Markdown, bloques de código y tablas.
 - Escala de letra **`A+` / `A-`** en la cabecera y atajos de teclado (`Ctrl+1..4`, `F5`, `Ctrl+L`).
