@@ -801,7 +801,7 @@ class NetworkTab(QWidget):
     def run_flush_dns(self) -> None:
         msg = flush_dns(self.policy)
         self.status_message.emit(msg)
-        QMessageBox.information(self, "Caché DNS", msg)
+        QMessageBox.information(self, tr("msg_net_dns_cache_title"), msg)
 
     def scan_devices_now(self) -> None:
         self.btn_scan_lan.setEnabled(False)
@@ -887,13 +887,13 @@ class NetworkTab(QWidget):
             gateway_mac=gateway_mac,
         )
         if plan.risk_level == RiskLevel.BLOCKED:
-            QMessageBox.warning(self, "Acción bloqueada por seguridad", plan.summary)
+            QMessageBox.warning(self, tr("msg_net_blocked_title"), plan.summary)
             return
 
         ans = QMessageBox.question(
             self,
-            "Confirmar control de dispositivo",
-            f"{plan.summary}\n\n¿Deseas aplicar este cambio en el router?",
+            tr("msg_net_dev_confirm_title"),
+            tr("msg_net_dev_confirm_body").format(summary=plan.summary),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -906,12 +906,12 @@ class NetworkTab(QWidget):
         if ok:
             dev.blocked = block
             self.render_devices(self._devices)
-            QMessageBox.information(self, "Control de dispositivo", msg)
+            QMessageBox.information(self, tr("msg_net_dev_title"), msg)
         else:
             open_web = QMessageBox.question(
                 self,
-                "Panel del router",
-                f"{msg}\n\n¿Quieres abrir ahora el panel web del router?",
+                tr("msg_net_open_router_title"),
+                tr("msg_net_open_router_body").format(msg=msg),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
@@ -921,8 +921,8 @@ class NetworkTab(QWidget):
     def _rename_device(self, mac: str, current_alias: str) -> None:
         new_name, ok = QInputDialog.getText(
             self,
-            "Alias de dispositivo",
-            f"Nombre para {mac}:",
+            tr("msg_net_rename_title"),
+            tr("msg_net_rename_prompt").format(mac=mac),
             text="" if current_alias == "(Sin alias)" else current_alias,
         )
         if ok and new_name.strip():
@@ -968,8 +968,11 @@ class NetworkTab(QWidget):
         plan = plan_change_dns(primary, secondary, adapter_name=self._adapter_name)
         ans = QMessageBox.question(
             self,
-            "Confirmar cambio de DNS",
-            f"{plan.summary}\n\n" + "\n".join(plan.affected_items) + "\n\n¿Continuar?",
+            tr("msg_net_dns_confirm_title"),
+            tr("msg_net_dns_confirm_body").format(
+                summary=plan.summary,
+                items="\n".join(plan.affected_items),
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -980,19 +983,22 @@ class NetworkTab(QWidget):
             msg = "DNS actualizado correctamente (backup guardado)."
         else:
             err = get_last_elevated_error()
-            msg = f"Error al cambiar DNS: {err}" if err else "Cambio cancelado o denegado en UAC."
+            msg = f"Error al cambiar DNS: {err}" if err else tr("msg_uac_cancelled")
         self.status_message.emit(msg)
-        QMessageBox.information(self, "DNS", msg)
+        QMessageBox.information(self, tr("msg_net_dns_title"), msg)
 
     def apply_nic_gaming_profile(self) -> None:
         plan = plan_nic_gaming_optimization(adapter_name=self._adapter_name)
         if plan.risk_level == RiskLevel.READ_ONLY:
-            QMessageBox.information(self, "Tarjeta NIC Gaming", plan.summary)
+            QMessageBox.information(self, tr("msg_net_nic_title"), plan.summary)
             return
         ans = QMessageBox.question(
             self,
-            "Confirmar perfil Gaming NIC",
-            f"{plan.summary}\n\nCambios:\n• " + "\n• ".join(plan.affected_items) + "\n\n¿Aplicar con elevación UAC?",
+            tr("msg_net_nic_confirm_title"),
+            tr("msg_net_nic_confirm_body").format(
+                summary=plan.summary,
+                items="\n• ".join(plan.affected_items),
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1006,20 +1012,23 @@ class NetworkTab(QWidget):
             msg = (
                 f"No se pudo persistir el perfil Gaming en '{self._adapter_name}': {err}"
                 if err
-                else "Operación cancelada, denegada en UAC o la tarjeta no persistió el cambio."
+                else tr("msg_uac_cancelled")
             )
         self.status_message.emit(msg)
-        QMessageBox.information(self, "Tarjeta NIC Gaming", msg)
+        QMessageBox.information(self, tr("msg_net_nic_title"), msg)
 
     def restore_backup_now(self) -> None:
         plan = plan_restore_network_backup()
         if plan.risk_level == RiskLevel.READ_ONLY:
-            QMessageBox.information(self, "Restaurar backup", plan.summary)
+            QMessageBox.information(self, tr("msg_net_restore_title"), plan.summary)
             return
         ans = QMessageBox.question(
             self,
-            "Confirmar restauración de red",
-            f"{plan.summary}\n\n• " + "\n• ".join(plan.affected_items) + "\n\n¿Restaurar ahora?",
+            tr("msg_net_restore_confirm_title"),
+            tr("msg_net_restore_confirm_body").format(
+                summary=plan.summary,
+                items="\n• ".join(plan.affected_items),
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1030,6 +1039,6 @@ class NetworkTab(QWidget):
             msg = "Configuración previa de red restaurada."
         else:
             err = get_last_elevated_error()
-            msg = f"Error al restaurar backup: {err}" if err else "Restauración cancelada o denegada en UAC."
+            msg = f"Error al restaurar backup: {err}" if err else tr("msg_uac_cancelled")
         self.status_message.emit(msg)
-        QMessageBox.information(self, "Restaurar backup", msg)
+        QMessageBox.information(self, tr("msg_net_restore_title"), msg)

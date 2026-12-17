@@ -940,7 +940,7 @@ class MainWindow(QMainWindow):
     def _on_update_check_done(self, info: UpdateInfo | None, manual: bool) -> None:
         if info is None:
             if manual:
-                QMessageBox.information(self, "Actualizaciones", "No se pudo conectar con GitHub Releases.")
+                QMessageBox.information(self, tr("msg_upd_title"), tr("msg_upd_no_conn"))
             return
         self._latest_update_info = info
         if info.has_update:
@@ -951,7 +951,7 @@ class MainWindow(QMainWindow):
         elif manual:
             QMessageBox.information(
                 self,
-                "Actualizaciones",
+                tr("msg_upd_title"),
                 tr("upd_up_to_date").format(ver=info.current_version),
             )
 
@@ -1061,13 +1061,13 @@ class MainWindow(QMainWindow):
         """Solicita confirmación y activa/desactiva una app al inicio de Windows."""
         plan = plan_toggle_startup_app(app_name=app_name, enable=enable, policy_engine=self.policy)
         if plan.risk_level == RiskLevel.BLOCKED:
-            QMessageBox.warning(self, "Acción bloqueada", plan.summary)
+            QMessageBox.warning(self, tr("msg_action_blocked"), plan.summary)
             return
 
         answer = QMessageBox.question(
             self,
-            "Confirmar cambio en Inicio de Windows",
-            f"{plan.summary}\n\n¿Deseas aplicar este cambio?",
+            tr("msg_startup_confirm_title"),
+            tr("msg_startup_confirm_body").format(summary=plan.summary),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -1079,7 +1079,7 @@ class MainWindow(QMainWindow):
             self.refresh_startup_apps()
             self.status_bar_label.setText(f"Actualizado: {plan.summary}")
         except Exception as exc:
-            QMessageBox.critical(self, "Error al modificar inicio", str(exc))
+            QMessageBox.critical(self, tr("msg_startup_err_title"), str(exc))
 
     def run_cleanup(self, dry_run: bool = True) -> None:
         self.btn_clean.setEnabled(False)
@@ -1175,8 +1175,8 @@ class MainWindow(QMainWindow):
         if reply.pending_plan is not None:
             answer = QMessageBox.question(
                 self,
-                "Confirmación requerida",
-                f"{reply.pending_plan.summary}\n\n¿Deseas ejecutar esta acción ahora?",
+                tr("msg_chat_confirm_title"),
+                tr("msg_chat_confirm_body").format(summary=reply.pending_plan.summary),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -1227,13 +1227,11 @@ class MainWindow(QMainWindow):
         if self.minimize_to_tray and not self._force_quit:
             box = QMessageBox(self)
             box.setIcon(QMessageBox.Icon.Question)
-            box.setWindowTitle("Cerrar PC Assistant")
-            box.setText(
-                "¿Quieres cerrar PC Assistant por completo o dejarlo minimizado en la bandeja del sistema?"
-            )
-            btn_quit = box.addButton("Cerrar completamente", QMessageBox.ButtonRole.AcceptRole)
-            btn_tray = box.addButton("Minimizar a la bandeja", QMessageBox.ButtonRole.ActionRole)
-            btn_cancel = box.addButton("Cancelar", QMessageBox.ButtonRole.RejectRole)
+            box.setWindowTitle(tr("msg_close_title"))
+            box.setText(tr("msg_close_body"))
+            btn_quit = box.addButton(tr("msg_close_quit"), QMessageBox.ButtonRole.AcceptRole)
+            btn_tray = box.addButton(tr("msg_close_tray"), QMessageBox.ButtonRole.ActionRole)
+            btn_cancel = box.addButton(tr("btn_cancel"), QMessageBox.ButtonRole.RejectRole)
             box.setDefaultButton(btn_cancel)
             box.exec()
 

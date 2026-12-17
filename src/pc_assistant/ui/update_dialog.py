@@ -140,19 +140,22 @@ class UpdateDialog(QDialog):
     def _on_download_error(self, err: str) -> None:
         self.btn_primary.setEnabled(True)
         self.progress_bar.setVisible(False)
-        self.lbl_status.setText(f"Error al descargar: {err}")
-        QMessageBox.warning(self, "Actualización", f"No se pudo descargar la actualización:\n{err}")
+        err_msg = tr("msg_upd_dl_err").format(err=err)
+        self.lbl_status.setText(err_msg)
+        QMessageBox.warning(self, tr("msg_upd_title"), err_msg)
 
     def _run_git_update(self) -> None:
         self.btn_primary.setEnabled(False)
         ok, msg = run_git_pull_update()
+        if msg.strip().lower() in {"already up to date.", "already up-to-date."}:
+            msg = tr("msg_upd_git_uptodate")
         self.btn_primary.setEnabled(True)
         self.lbl_status.setText(msg)
         if ok:
             QMessageBox.information(
                 self,
-                "Repositorio actualizado",
-                f"{msg}\n\nReinicia PC Assistant para aplicar los cambios.",
+                tr("msg_upd_git_title"),
+                tr("msg_upd_git_restart").format(msg=msg),
             )
         else:
-            QMessageBox.warning(self, "Actualización", msg)
+            QMessageBox.warning(self, tr("msg_upd_title"), msg)

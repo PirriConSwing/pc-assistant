@@ -10,6 +10,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication
 
 from pc_assistant.config import Settings
+from pc_assistant.i18n import get_language, set_language
 from pc_assistant.policy import PolicyEngine
 from pc_assistant.ui.main_window import MainWindow
 from pc_assistant.ui.update_dialog import UpdateDialog
@@ -104,3 +105,38 @@ def test_main_window_quit_for_update_emits_quit_requested() -> None:
     win.quit_requested.connect(lambda: emitted.append(True))
     win.quit_for_update()
     assert emitted == [True]
+
+
+def test_git_pull_already_up_to_date_is_localized(monkeypatch) -> None:
+    _get_app()
+    info = UpdateInfo(
+        current_version="0.12.4",
+        latest_version="0.12.4",
+        has_update=False,
+        release_url="https://github.com/PirriConSwing/pc-assistant/releases",
+        download_url="",
+        asset_name="",
+        notes="",
+    )
+    monkeypatch.setattr("pc_assistant.ui.update_dialog.run_git_pull_update", lambda: (True, "Already up to date."))
+    shown_bodies: list[str] = []
+    monkeypatch.setattr(
+        "pc_assistant.ui.update_dialog.QMessageBox.information",
+        lambda _parent, _title, body: shown_bodies.append(body),
+    )
+
+    prev = get_language()
+    try:
+        for lang, expected in (
+            ("es", "El código ya está actualizado"),
+            ("en", "already up to date"),
+            ("ca", "El codi ja està actualitzat"),
+        ):
+            set_language(lang)
+            shown_bodies.clear()
+            dlg = UpdateDialog(info=info)
+            dlg._run_git_update()
+            assert shown_bodies and expected in shown_bodies[0]
+            dlg.deleteLater()
+    finally:
+        set_language(prev)

@@ -203,7 +203,7 @@ class IntegrityTab(QWidget):
         if is_warning:
             ans = QMessageBox.warning(
                 self,
-                f"Aviso antes de ejecutar {spec.title}",
+                tr("msg_int_warn_title").format(title=spec.title),
                 body,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
@@ -211,7 +211,7 @@ class IntegrityTab(QWidget):
         else:
             ans = QMessageBox.question(
                 self,
-                f"Confirmar {spec.title}",
+                tr("msg_int_confirm_title").format(title=spec.title),
                 body,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,

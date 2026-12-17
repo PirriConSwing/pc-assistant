@@ -343,14 +343,14 @@ class ServicesOptimizationTab(QWidget):
     def toggle_service_now(self, service_name: str, disable: bool, is_optional: bool = False) -> None:
         plan = plan_toggle_service(service_name, disable=disable)
         if plan.risk_level == RiskLevel.BLOCKED:
-            QMessageBox.warning(self, "Servicio protegido", plan.summary)
+            QMessageBox.warning(self, tr("msg_srv_protected_title"), plan.summary)
             return
 
-        extra = "\n\n⚠ Nota: este servicio es opcional (puede afectar a búsquedas en Inicio o Xbox/Game Pass)." if is_optional and disable else ""
+        extra = tr("msg_srv_opt_warn") if is_optional and disable else ""
         ans = QMessageBox.question(
             self,
-            "Confirmar cambio de servicio",
-            f"{plan.summary}{extra}\n\n¿Aplicar ahora?",
+            tr("msg_srv_confirm_title"),
+            tr("msg_srv_confirm_body").format(summary=plan.summary, extra=extra),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -363,14 +363,14 @@ class ServicesOptimizationTab(QWidget):
             self.refresh_overview()
         else:
             err = get_last_elevated_error()
-            QMessageBox.warning(self, "Servicios", err or "Operación cancelada o denegada en UAC.")
+            QMessageBox.warning(self, tr("msg_srv_title"), err or tr("msg_uac_cancelled"))
 
     def toggle_tweak_now(self, tweak_key: str, apply_opt: bool) -> None:
         plan = plan_toggle_tweak(tweak_key, apply_optimization=apply_opt)
         ans = QMessageBox.question(
             self,
-            "Confirmar ajuste del sistema",
-            f"{plan.summary}\n\n• {plan.affected_items[0]}\n\n¿Aplicar ahora?",
+            tr("msg_tweak_confirm_title"),
+            tr("msg_tweak_confirm_body").format(summary=plan.summary, item=plan.affected_items[0]),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -383,19 +383,19 @@ class ServicesOptimizationTab(QWidget):
             self.refresh_overview()
         else:
             err = get_last_elevated_error()
-            QMessageBox.warning(self, "Ajustes", err or "Operación cancelada o denegada en UAC.")
+            QMessageBox.warning(self, tr("msg_tweak_title"), err or tr("msg_uac_cancelled"))
 
     def apply_safe_profile_now(self) -> None:
         plan = plan_safe_optimization_profile(self._last_overview)
         if plan.risk_level == RiskLevel.READ_ONLY:
-            QMessageBox.information(self, "Perfil seguro", plan.summary)
+            QMessageBox.information(self, tr("msg_safe_profile_title"), plan.summary)
             return
 
         preview = "\n• ".join(plan.affected_items[:12])
         ans = QMessageBox.question(
             self,
-            "Confirmar perfil seguro (1 clic)",
-            f"{plan.summary}\n\nCambios:\n• {preview}\n\n¿Aplicar todo con backup reversible?",
+            tr("msg_safe_profile_confirm_title"),
+            tr("msg_safe_profile_confirm_body").format(summary=plan.summary, items=preview),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -404,11 +404,11 @@ class ServicesOptimizationTab(QWidget):
 
         ok = execute_safe_optimization_profile(plan, self.policy, approved=True)
         if ok:
-            QMessageBox.information(self, "Perfil seguro", "Perfil seguro aplicado y backup guardado.")
+            QMessageBox.information(self, tr("msg_safe_profile_title"), tr("msg_safe_profile_ok"))
             self.refresh_overview()
         else:
             err = get_last_elevated_error()
-            QMessageBox.warning(self, "Perfil seguro", err or "Operación cancelada o denegada en UAC.")
+            QMessageBox.warning(self, tr("msg_safe_profile_title"), err or tr("msg_uac_cancelled"))
 
     def apply_selected_power_plan(self) -> None:
         data = self.power_combo.currentData()
@@ -423,8 +423,8 @@ class ServicesOptimizationTab(QWidget):
         plan = plan_set_power_plan(guid, name, previous_guid=prev_guid)
         ans = QMessageBox.question(
             self,
-            "Confirmar plan de energía",
-            f"{plan.summary}\n\n¿Activar ahora?",
+            tr("msg_power_confirm_title"),
+            tr("msg_power_confirm_body").format(summary=plan.summary),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -434,25 +434,28 @@ class ServicesOptimizationTab(QWidget):
             self.status_message.emit(f"Plan de energía activado: {name}.")
             self.refresh_overview()
         else:
-            QMessageBox.warning(self, "Plan de energía", "No se pudo cambiar el plan de energía.")
+            QMessageBox.warning(self, tr("msg_power_title"), tr("msg_power_err"))
 
     def restore_backup_now(self) -> None:
         plan = plan_restore_services_backup()
         if plan.risk_level == RiskLevel.READ_ONLY:
-            QMessageBox.information(self, "Restaurar backup", plan.summary)
+            QMessageBox.information(self, tr("msg_net_restore_title"), plan.summary)
             return
         ans = QMessageBox.question(
             self,
-            "Confirmar restauración",
-            f"{plan.summary}\n\n• " + "\n• ".join(plan.affected_items) + "\n\n¿Restaurar ahora?",
+            tr("msg_restore_confirm_title"),
+            tr("msg_restore_confirm_body").format(
+                summary=plan.summary,
+                items="\n• ".join(plan.affected_items),
+            ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
         if ans != QMessageBox.StandardButton.Yes:
             return
         if execute_restore_services_backup(plan, self.policy, approved=True):
-            QMessageBox.information(self, "Restaurar backup", "Servicios y ajustes previos restaurados.")
+            QMessageBox.information(self, tr("msg_net_restore_title"), tr("msg_restore_ok"))
             self.refresh_overview()
         else:
             err = get_last_elevated_error()
-            QMessageBox.warning(self, "Restaurar backup", err or "Restauración cancelada o denegada en UAC.")
+            QMessageBox.warning(self, tr("msg_net_restore_title"), err or tr("msg_uac_cancelled"))

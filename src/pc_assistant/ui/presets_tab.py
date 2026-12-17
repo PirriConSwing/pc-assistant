@@ -753,7 +753,7 @@ class PresetsTab(QWidget):
         if ok:
             self.status_message.emit(tr("preset_btn_restore") + " ✓")
         else:
-            QMessageBox.warning(self, tr("preset_btn_restore"), "No se pudo restaurar el backup (UAC cancelado o error).")
+            QMessageBox.warning(self, tr("preset_btn_restore"), tr("msg_restore_err"))
 
     def apply_translations(self) -> None:
         """Actualiza textos de la pestaña al idioma activo."""
