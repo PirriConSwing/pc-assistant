@@ -71,17 +71,24 @@ SSID 2 : Vecino_5G
 
 
 def test_diagnose_bottleneck_distinguishes_lan_and_isp() -> None:
-    lan_issue = diagnose_bottleneck(
-        PingStats("192.168.1.1", avg_ms=42.0, jitter_ms=12.0, packet_loss_pct=0.0, reachable=True),
-        PingStats("1.1.1.1", avg_ms=60.0, jitter_ms=10.0, packet_loss_pct=0.0, reachable=True),
-    )
-    assert "LAN local" in lan_issue
+    from pc_assistant.i18n import get_language, set_language
 
-    isp_issue = diagnose_bottleneck(
-        PingStats("192.168.1.1", avg_ms=1.0, jitter_ms=0.2, packet_loss_pct=0.0, reachable=True),
-        PingStats("1.1.1.1", avg_ms=95.0, jitter_ms=15.0, packet_loss_pct=0.0, reachable=True),
-    )
-    assert "ISP" in isp_issue
+    prev = get_language()
+    set_language("es")
+    try:
+        lan_issue = diagnose_bottleneck(
+            PingStats("192.168.1.1", avg_ms=42.0, jitter_ms=12.0, packet_loss_pct=0.0, reachable=True),
+            PingStats("1.1.1.1", avg_ms=60.0, jitter_ms=10.0, packet_loss_pct=0.0, reachable=True),
+        )
+        assert "LAN local" in lan_issue
+
+        isp_issue = diagnose_bottleneck(
+            PingStats("192.168.1.1", avg_ms=1.0, jitter_ms=0.2, packet_loss_pct=0.0, reachable=True),
+            PingStats("1.1.1.1", avg_ms=95.0, jitter_ms=15.0, packet_loss_pct=0.0, reachable=True),
+        )
+        assert "ISP" in isp_issue
+    finally:
+        set_language(prev)
 
 
 def test_device_aliases_persistence_and_vendor_lookup(tmp_path: Path) -> None:
@@ -211,4 +218,16 @@ def test_network_sparkline_samples_and_visibility_timer() -> None:
     assert tab._live_net_timer.isActive() is True
     tab.hide()
     assert tab._live_net_timer.isActive() is False
+
+    from pc_assistant.i18n import get_language, set_language
+
+    prev = get_language()
+    try:
+        set_language("en")
+        tab.apply_translations()
+        assert tab.btn_config_router.text() in ("Configure router", "Router configured ✓")
+        assert tab.lbl_adapter_meta.text().startswith("Adapter:")
+    finally:
+        set_language(prev)
+        tab.apply_translations()
     tab.shutdown_workers()

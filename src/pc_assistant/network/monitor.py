@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 import psutil
 import requests
 
+from pc_assistant.i18n import tr
+
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -234,19 +236,20 @@ def get_top_network_processes(top_n: int = 6) -> list[NetProcessUsage]:
 def diagnose_bottleneck(router_ping: PingStats, internet_ping: PingStats) -> str:
     """Aísla si un problema de latencia está en la LAN local o en el proveedor (ISP)."""
     if not router_ping.reachable:
-        return "Sin respuesta del router local: revisa el cable Ethernet o el estado del router."
+        return tr("net_diag_no_router")
     if not internet_ping.reachable:
-        return "Router local OK, pero sin salida a Internet (posible caída del ISP o DNS)."
+        return tr("net_diag_no_inet")
     if (router_ping.avg_ms or 0) > 15 or router_ping.packet_loss_pct > 0:
-        return f"Latencia/pérdida detectada en tu LAN local hacia el router ({router_ping.avg_ms} ms)."
+        return tr("net_diag_lan_lag").format(ms=router_ping.avg_ms)
     if (internet_ping.avg_ms or 0) > 65 or internet_ping.packet_loss_pct > 0:
-        return (
-            f"Red local impecable ({router_ping.avg_ms} ms al router), "
-            f"pero latencia elevada hacia Internet ({internet_ping.avg_ms} ms — posible congestión del ISP o descargas)."
+        return tr("net_diag_isp_lag").format(
+            router_ms=router_ping.avg_ms,
+            inet_ms=internet_ping.avg_ms,
         )
-    return (
-        f"Conexión estable: router {router_ping.avg_ms} ms · "
-        f"Internet {internet_ping.avg_ms} ms (jitter {internet_ping.jitter_ms} ms)."
+    return tr("net_diag_stable").format(
+        router_ms=router_ping.avg_ms,
+        inet_ms=internet_ping.avg_ms,
+        jitter_ms=internet_ping.jitter_ms,
     )
 
 

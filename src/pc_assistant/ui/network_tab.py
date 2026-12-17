@@ -42,6 +42,7 @@ from pc_assistant.network.monitor import (
     SpeedTestResult,
     WifiScanResult,
     collect_network_snapshot,
+    diagnose_bottleneck,
     get_active_adapter_info,
     list_network_adapters,
     run_speedtest,
@@ -295,6 +296,8 @@ class NetworkTab(QWidget):
         self._gateway_ip = "192.168.1.1"
         self._adapter_name = "Ethernet"
         self._devices: list[LanDevice] = []
+        self._last_net_snapshot: NetworkSnapshot | None = None
+        self._adapters_count: int = 0
         self._last_io: tuple[int, int, float] | None = None
         self._live_net_timer = QTimer(self)
         self._live_net_timer.setInterval(1500)
@@ -588,8 +591,17 @@ class NetworkTab(QWidget):
         self.lbl_opt_hint.setText(tr("net_opt_hint"))
         if self.dns_table.rowCount() == 0:
             self.lbl_wifi_summary.setText(tr("net_wifi_idle"))
-        if self.net_proc_table.rowCount() == 0:
+        if self._adapters_count > 0:
+            self.lbl_adapters_count.setText(tr("net_adapters_count_fmt").format(count=self._adapters_count))
+        else:
+            self.lbl_adapters_count.setText(tr("net_adapters_detecting"))
+        if self._last_net_snapshot is not None:
+            self.apply_snapshot(self._last_net_snapshot)
+        elif self.net_proc_table.rowCount() == 0:
             self.lbl_diagnosis.setText(tr("net_diag_idle"))
+            self.lbl_adapter_meta.setText(
+                tr("net_meta_fmt").format(name="--", speed="--", ip="--", gw="--", dns="--")
+            )
 
     def _populate_adapters(self) -> None:
         # Carga instantánea por defecto para no bloquear el arranque; luego detecta en segundo plano
@@ -629,6 +641,7 @@ class NetworkTab(QWidget):
         self._adapter_name = str(self.adapter_combo.currentData() or active_name or "Ethernet")
         self.adapter_combo.blockSignals(False)
         count = len(adapters) if adapters else self.adapter_combo.count()
+        self._adapters_count = count
         self.lbl_adapters_count.setText(tr("net_adapters_count_fmt").format(count=count))
 
     def apply_theme(self, palette) -> None:
@@ -703,24 +716,30 @@ class NetworkTab(QWidget):
         worker.start()
 
     def apply_snapshot(self, snap: NetworkSnapshot) -> None:
+        self._last_net_snapshot = snap
         self.network_loader.stop()
         self.btn_refresh_net.setEnabled(True)
-        self.btn_refresh_net.setText("Analizar red")
+        self.btn_refresh_net.setText(tr("net_analyze"))
         self._gateway_ip = snap.gateway_ip or "192.168.1.1"
         self._adapter_name = snap.adapter_name or "Ethernet"
 
         self.lbl_down.setText(f"{snap.download_mbps:.2f} Mbps")
         self.lbl_up.setText(f"{snap.upload_mbps:.2f} Mbps")
-        r_txt = f"{snap.router_ping.avg_ms} ms" if snap.router_ping.reachable else "Sin respuesta"
-        i_txt = f"{snap.internet_ping.avg_ms} ms" if snap.internet_ping.reachable else "Sin respuesta"
+        r_txt = f"{snap.router_ping.avg_ms} ms" if snap.router_ping.reachable else tr("net_no_reply")
+        i_txt = f"{snap.internet_ping.avg_ms} ms" if snap.internet_ping.reachable else tr("net_no_reply")
         self.lbl_router_ping.setText(r_txt)
         self.lbl_inet_ping.setText(i_txt)
-        self.lbl_diagnosis.setText(snap.bottleneck_diagnosis)
+        self.lbl_diagnosis.setText(diagnose_bottleneck(snap.router_ping, snap.internet_ping))
 
         dns_str = ", ".join(snap.dns_servers[:2]) if snap.dns_servers else "Auto"
         self.lbl_adapter_meta.setText(
-            f"Adaptador: {snap.adapter_name} ({snap.link_speed}) · "
-            f"IP: {snap.local_ip} · Router: {self._gateway_ip} · DNS: {dns_str}"
+            tr("net_meta_fmt").format(
+                name=snap.adapter_name,
+                speed=snap.link_speed,
+                ip=snap.local_ip,
+                gw=self._gateway_ip,
+                dns=dns_str,
+            )
         )
 
         self.net_proc_table.setRowCount(len(snap.top_network_processes))
@@ -729,7 +748,7 @@ class NetworkTab(QWidget):
             self.net_proc_table.setItem(row, 1, QTableWidgetItem(str(proc.pid)))
             self.net_proc_table.setItem(row, 2, QTableWidgetItem(str(proc.connections)))
 
-        self.status_message.emit("Diagnóstico de red actualizado.")
+        self.status_message.emit(tr("net_status_updated"))
 
     def _on_net_error(self, err: str) -> None:
         self.network_loader.stop()
@@ -767,7 +786,7 @@ class NetworkTab(QWidget):
         self.status_message.emit(f"Error en speedtest: {err}")
 
     def _router_button_label(self) -> str:
-        return "Router configurado ✓" if has_router_credentials() else "Configurar router"
+        return tr("net_config_router_ok") if has_router_credentials() else tr("net_config_router")
 
     def open_router_config(self) -> None:
         dlg = RouterConfigDialog(gateway_ip=self._gateway_ip, parent=self)
