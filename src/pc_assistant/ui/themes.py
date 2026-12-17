@@ -550,4 +550,63 @@ QPushButton#chatMiniBtn:pressed {{
     background-color: {p.card};
     border-color: {p.accent_hover};
 }}
+QFrame#presetCard {{
+    background-color: {p.card};
+    border: 1.5px solid {p.border};
+    border-radius: 16px;
+}}
+QFrame#presetCard:hover {{
+    border-color: {p.accent};
+}}
+QLabel#presetTitle {{
+    background: transparent;
+    color: {p.text};
+    font-size: {fs_body};
+    font-weight: 800;
+}}
+QLabel#presetDesc {{
+    background: transparent;
+    color: {p.text_muted};
+    font-size: {fs_small};
+}}
+QLabel#presetBadgeBuiltin {{
+    background-color: {p.surface};
+    color: {p.text_muted};
+    border: 1px solid {p.border};
+    border-radius: 9px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+}}
+QLabel#presetBadgeCustom {{
+    background-color: {p.hover_surface};
+    color: {p.accent};
+    border: 1px solid {p.accent};
+    border-radius: 9px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+}}
+QLabel#presetMetaPill {{
+    background-color: {p.surface};
+    color: {p.title_accent};
+    border: 1px solid {p.border};
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+}}
+QFrame#presetDivider {{
+    background-color: {p.border};
+    max-height: 1px;
+    min-height: 1px;
+    border: none;
+}}
+QLabel#presetSectionTitle {{
+    background: transparent;
+    color: {p.title_accent};
+    font-size: {fs_body};
+    font-weight: 800;
+    padding-top: 4px;
+}}
 """

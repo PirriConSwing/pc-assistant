@@ -70,6 +70,7 @@ ACTION_RISK_MAP: dict[str, RiskLevel] = {
     "toggle_windows_service": RiskLevel.REQUIRE_CONFIRMATION,
     "apply_system_tweak": RiskLevel.REQUIRE_CONFIRMATION,
     "apply_safe_optimization_profile": RiskLevel.REQUIRE_CONFIRMATION,
+    "apply_optimization_preset": RiskLevel.REQUIRE_CONFIRMATION,
     "set_power_plan": RiskLevel.REQUIRE_CONFIRMATION,
     "restore_services_backup": RiskLevel.REQUIRE_CONFIRMATION,
 }
