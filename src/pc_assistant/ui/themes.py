@@ -451,6 +451,15 @@ QComboBox#chatModelCombo {{
 QComboBox#chatModelCombo:hover {{
     border-color: {p.accent};
 }}
+QComboBox#langCombo {{
+    padding: 4px 4px 4px 10px;
+    min-height: 20px;
+    font-weight: 700;
+}}
+QComboBox#langCombo::drop-down {{
+    border: none;
+    width: 16px;
+}}
 QPushButton#chatMiniBtn {{
     background-color: {p.surface};
     color: {p.text_muted};

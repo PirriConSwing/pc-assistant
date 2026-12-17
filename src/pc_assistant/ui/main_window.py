@@ -355,6 +355,8 @@ class MainWindow(QMainWindow):
         self.ai_badge = QLabel()
 
         self.lang_combo = QComboBox()
+        self.lang_combo.setObjectName("langCombo")
+        self.lang_combo.setFixedWidth(56)
         self.lang_combo.addItem("ES", userData="es")
         self.lang_combo.addItem("EN", userData="en")
         self.lang_combo.addItem("CA", userData="ca")
