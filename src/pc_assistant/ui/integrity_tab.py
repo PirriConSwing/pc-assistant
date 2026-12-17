@@ -189,6 +189,7 @@ class IntegrityTab(QWidget):
 
     def shutdown_workers(self) -> None:
         """Detiene hilos activos al cerrar la aplicación."""
+        self.storage_panel.shutdown_workers()
         for worker in list(self._workers):
             if hasattr(worker, "isRunning") and worker.isRunning():  # type: ignore[attr-defined]
                 worker.requestInterruption()  # type: ignore[attr-defined]

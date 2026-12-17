@@ -90,6 +90,195 @@ class StorageNode:
     children: list[StorageNode] = field(default_factory=list)
 
 
+@dataclass(slots=True)
+class DiskHealthInfo:
+    """Salud física y contadores SMART/NVMe vinculados a un disco físico."""
+
+    device_id: str
+    friendly_name: str
+    media_type: str
+    bus_type: str
+    health_status: str
+    operational_status: str
+    size_bytes: int
+    temperature_c: int | None = None
+    wear_percent: int | None = None
+    power_on_hours: int | None = None
+    read_errors: int | None = None
+    write_errors: int | None = None
+
+
+def _opt_int(val: object) -> int | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_disk_health_payload(payload: dict[str, object]) -> dict[str, DiskHealthInfo]:
+    """Mapea cada letra de unidad ('C', 'F', ...) a su disco físico real."""
+    raw_disks = payload.get("disks") or []
+    raw_parts = payload.get("partitions") or []
+    if isinstance(raw_disks, dict):
+        raw_disks = [raw_disks]
+    if isinstance(raw_parts, dict):
+        raw_parts = [raw_parts]
+
+    disks_by_id: dict[str, DiskHealthInfo] = {}
+    for d in raw_disks:
+        if not isinstance(d, dict):
+            continue
+        dev_id = str(d.get("DeviceId") if d.get("DeviceId") is not None else "").strip()
+        if not dev_id:
+            continue
+        disks_by_id[dev_id] = DiskHealthInfo(
+            device_id=dev_id,
+            friendly_name=str(d.get("FriendlyName") or "Disk").strip(),
+            media_type=str(d.get("MediaType") or "").strip(),
+            bus_type=str(d.get("BusType") or "").strip(),
+            health_status=str(d.get("HealthStatus") or "Unknown").strip(),
+            operational_status=str(d.get("OperationalStatus") or "OK").strip(),
+            size_bytes=_opt_int(d.get("Size")) or 0,
+        )
+
+    result: dict[str, DiskHealthInfo] = {}
+    for p in raw_parts:
+        if not isinstance(p, dict):
+            continue
+        letter = str(p.get("DriveLetter") or "").strip().rstrip(":\\/").upper()
+        disk_num = str(p.get("DiskNumber") if p.get("DiskNumber") is not None else "").strip()
+        if letter and disk_num in disks_by_id:
+            src = disks_by_id[disk_num]
+            result[letter] = DiskHealthInfo(
+                device_id=src.device_id,
+                friendly_name=src.friendly_name,
+                media_type=src.media_type,
+                bus_type=src.bus_type,
+                health_status=src.health_status,
+                operational_status=src.operational_status,
+                size_bytes=src.size_bytes,
+            )
+    return result
+
+
+def read_disks_health() -> dict[str, DiskHealthInfo]:
+    """Lee la salud básica y tipo de cada disco físico en Windows sin UAC."""
+    ps_cmd = (
+        "$parts = Get-Partition | Where-Object { $_.DriveLetter } | "
+        "Select-Object @{N='DriveLetter';E={[string]$_.DriveLetter}}, DiskNumber; "
+        "$disks = Get-PhysicalDisk | Select-Object DeviceId, FriendlyName, MediaType, BusType, HealthStatus, OperationalStatus, Size; "
+        "@{ partitions = @($parts); disks = @($disks) } | ConvertTo-Json -Depth 4"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+            capture_output=True,
+            text=True,
+            timeout=8,
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return {}
+        payload = json.loads(proc.stdout)
+        return parse_disk_health_payload(payload) if isinstance(payload, dict) else {}
+    except Exception:
+        return {}
+
+
+def _parse_smart_counters(raw: object) -> dict[str, dict[str, int | None]]:
+    items = [raw] if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    out: dict[str, dict[str, int | None]] = {}
+    for entry in items:
+        if not isinstance(entry, dict):
+            continue
+        dev_id = str(entry.get("DeviceId") if entry.get("DeviceId") is not None else "").strip()
+        if not dev_id:
+            continue
+        out[dev_id] = {
+            "temperature_c": _opt_int(entry.get("Temperature")),
+            "wear_percent": _opt_int(entry.get("Wear")),
+            "power_on_hours": _opt_int(entry.get("PowerOnHours")),
+            "read_errors": _opt_int(entry.get("ReadErrorsTotal")),
+            "write_errors": _opt_int(entry.get("WriteErrorsTotal")),
+        }
+    return out
+
+
+def read_smart_reliability_elevated() -> dict[str, dict[str, int | None]]:
+    """Lee contadores SMART (desgaste, temperatura, horas, errores) con UAC puntual."""
+    if is_user_admin():
+        ps_cmd = (
+            "Get-PhysicalDisk | Get-StorageReliabilityCounter | "
+            "Select-Object DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal | "
+            "ConvertTo-Json -Depth 3"
+        )
+        try:
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                timeout=12,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            if proc.returncode != 0 or not proc.stdout.strip():
+                return {}
+            return _parse_smart_counters(json.loads(proc.stdout))
+        except Exception:
+            return {}
+
+    out_file = Path(tempfile.gettempdir()) / f"pc_assistant_smart_{os.getpid()}.json"
+    out_file.unlink(missing_ok=True)
+    out_ps = str(out_file).replace("'", "''")
+    elevated_cmd = (
+        "$ErrorActionPreference = 'Stop'; "
+        "$data = @(Get-PhysicalDisk | Get-StorageReliabilityCounter | "
+        "Select-Object DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal); "
+        f"$data | ConvertTo-Json -Depth 3 | Out-File -FilePath '{out_ps}' -Encoding utf8"
+    )
+    encoded_inner = _encode_powershell_command(elevated_cmd)
+    wrapper = (
+        "$p = Start-Process powershell -Verb RunAs -PassThru -Wait -WindowStyle Hidden "
+        f"-ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{encoded_inner}'; "
+        "exit $p.ExitCode"
+    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", _encode_powershell_command(wrapper)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode != 0 or not out_file.exists():
+            return {}
+        raw_text = out_file.read_text(encoding="utf-8-sig").strip()
+        if not raw_text:
+            return {}
+        return _parse_smart_counters(json.loads(raw_text))
+    except Exception:
+        return {}
+    finally:
+        out_file.unlink(missing_ok=True)
+
+
+def merge_smart_into_health(
+    health_map: dict[str, DiskHealthInfo],
+    smart_map: dict[str, dict[str, int | None]],
+) -> None:
+    """Inyecta contadores SMART leídos por DeviceId en los discos mapeados por letra."""
+    for info in health_map.values():
+        counters = smart_map.get(info.device_id)
+        if not counters:
+            continue
+        info.temperature_c = counters.get("temperature_c")
+        info.wear_percent = counters.get("wear_percent")
+        info.power_on_hours = counters.get("power_on_hours")
+        info.read_errors = counters.get("read_errors")
+        info.write_errors = counters.get("write_errors")
+
+
 def format_bytes(size_bytes: int) -> str:
     """Formatea un tamaño en bytes a B, KB, MB, GB o TB."""
     val = float(max(0, size_bytes))
