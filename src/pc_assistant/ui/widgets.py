@@ -140,6 +140,11 @@ class LoadingBanner(QFrame):
         self.setAccessibleDescription(message)
         self.show()
 
+    def set_message(self, message: str) -> None:
+        """Actualiza el texto del banner en curso sin alterar su visibilidad."""
+        self._label.setText(message)
+        self.setAccessibleDescription(message)
+
     def stop(self) -> None:
         """Oculta el banner al terminar la operación."""
         self.hide()

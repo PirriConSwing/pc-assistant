@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import threading
+import time
 
 import psutil
 
@@ -185,9 +186,10 @@ def scan_directory_tree(
     root_str = os.path.abspath(str(root_path))
     items_seen = 0
     bytes_seen = 0
+    last_emit = time.monotonic()
 
     def _walk(path_str: str, display_name: str, depth: int) -> StorageNode:
-        nonlocal items_seen, bytes_seen
+        nonlocal items_seen, bytes_seen, last_emit
         protected, reason = is_protected_storage_path(path_str)
 
         if cancel_event is not None and cancel_event.is_set():
@@ -211,7 +213,7 @@ def scan_directory_tree(
                     if cancel_event is not None and cancel_event.is_set():
                         break
                     try:
-                        if entry.is_symlink():
+                        if entry.is_symlink() or (hasattr(entry, "is_junction") and entry.is_junction()):
                             continue
                         is_dir = entry.is_dir(follow_symlinks=False)
                         if is_dir:
@@ -226,8 +228,11 @@ def scan_directory_tree(
                             total_items += 1
                             items_seen += 1
                             bytes_seen += fsize
-                            if progress_cb is not None and items_seen % 500 == 0:
-                                progress_cb(items_seen, bytes_seen)
+                            if progress_cb is not None:
+                                now = time.monotonic()
+                                if items_seen == 1 or items_seen % 200 == 0 or (now - last_emit) >= 0.25:
+                                    last_emit = now
+                                    progress_cb(items_seen, bytes_seen)
                             if depth < max_depth:
                                 c_prot, c_reason = is_protected_storage_path(entry.path)
                                 collected_children.append(

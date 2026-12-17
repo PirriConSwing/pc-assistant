@@ -37,8 +37,9 @@ from pc_assistant.ui.widgets import LoadingBanner
 class _StorageScanWorker(QThread):
     """Escanea una ruta en segundo plano permitiendo cancelación inmediata."""
 
-    progress = Signal(int, int)
+    progress = Signal(int, str)
     finished_tree = Signal(object, bool)
+    failed = Signal(str)
 
     def __init__(self, target_path: str, cancel_event: threading.Event) -> None:
         super().__init__()
@@ -46,14 +47,17 @@ class _StorageScanWorker(QThread):
         self._cancel_event = cancel_event
 
     def run(self) -> None:
-        node = scan_directory_tree(
-            self._target_path,
-            max_depth=3,
-            max_children_per_node=60,
-            cancel_event=self._cancel_event,
-            progress_cb=lambda count, b: self.progress.emit(count, b),
-        )
-        self.finished_tree.emit(node, self._cancel_event.is_set())
+        try:
+            node = scan_directory_tree(
+                self._target_path,
+                max_depth=3,
+                max_children_per_node=60,
+                cancel_event=self._cancel_event,
+                progress_cb=lambda count, b: self.progress.emit(count, format_bytes(b)),
+            )
+            self.finished_tree.emit(node, self._cancel_event.is_set())
+        except Exception as exc:  # pragma: no cover - defensive UI guard
+            self.failed.emit(str(exc))
 
 
 class StorageAnalyzerWidget(QWidget):
@@ -196,11 +200,12 @@ class StorageAnalyzerWidget(QWidget):
 
         worker = _StorageScanWorker(target, self._cancel_event)
         worker.progress.connect(
-            lambda cnt, b, p=target: self.loader.set_message(
-                tr("sto_scanning_fmt").format(path=p, items=cnt, size=format_bytes(b))
+            lambda cnt, size_txt, p=target: self.loader.set_message(
+                tr("sto_scanning_fmt").format(path=p, items=cnt, size=size_txt)
             )
         )
         worker.finished_tree.connect(self._on_scan_finished)
+        worker.failed.connect(self._on_scan_failed)
         self._worker = worker
         worker.start()
 
@@ -208,6 +213,12 @@ class StorageAnalyzerWidget(QWidget):
         if self._cancel_event is not None:
             self._cancel_event.set()
             self.btn_cancel.setEnabled(False)
+
+    def _on_scan_failed(self, err: str) -> None:
+        self.loader.stop()
+        self.btn_scan.setEnabled(True)
+        self.btn_cancel.setVisible(False)
+        self.status_message.emit(err)
 
     def _on_scan_finished(self, root_node: StorageNode, cancelled: bool) -> None:
         self.loader.stop()

@@ -22,7 +22,7 @@ from pc_assistant.storage_analyzer import (
     scan_directory_tree,
 )
 from pc_assistant.ui.integrity_tab import IntegrityTab
-from pc_assistant.ui.storage_panel import StorageAnalyzerWidget
+from pc_assistant.ui.storage_panel import StorageAnalyzerWidget, _StorageScanWorker
 
 
 def _app() -> QApplication:
@@ -130,3 +130,19 @@ def test_storage_panel_and_integrity_subtabs_render_all_languages(tmp_path: Path
             tab.deleteLater()
     finally:
         set_language(prev)
+
+
+def test_storage_scan_progress_handles_over_2gb_and_updates_banner() -> None:
+    _app()
+    panel = StorageAnalyzerWidget(policy=PolicyEngine(True))
+    try:
+        panel.loader.start("0")
+        panel.loader.set_message("updated")
+        assert panel.loader._label.text() == "updated"
+
+        worker = _StorageScanWorker("C:\\", threading.Event())
+        worker.progress.connect(lambda cnt, size_txt: panel.loader.set_message(f"{cnt} - {size_txt}"))
+        worker.progress.emit(1234, format_bytes(5 * 1024**3))
+        assert "5.00 GB" in panel.loader._label.text()
+    finally:
+        panel.deleteLater()
