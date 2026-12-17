@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -135,6 +135,7 @@ class ServicesOptimizationTab(QWidget):
         self.btn_analyze.clicked.connect(self.refresh_overview)
 
         self.btn_apply_safe = QPushButton(tr("srv_apply_safe"))
+        self.btn_apply_safe.setObjectName("primaryBtn")
         self.btn_apply_safe.setMinimumHeight(38)
         self.btn_apply_safe.setToolTip(
             "Desactiva en 1 clic solo telemetría y servicios de impacto cero (sin tocar Xbox ni Windows Search). "
@@ -311,6 +312,7 @@ class ServicesOptimizationTab(QWidget):
             target_disable = not is_disabled
             btn = QPushButton(tr("btn_disable") if target_disable else tr("btn_enable"))
             btn.setObjectName("disableBtn" if target_disable else "enableBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
                 lambda _checked=False, name=st.spec.name, dis=target_disable, opt=(not st.spec.safe_profile): self.toggle_service_now(
                     name, dis, is_optional=opt
@@ -332,6 +334,7 @@ class ServicesOptimizationTab(QWidget):
             target_apply = not tw.applied
             btn = QPushButton(tr("btn_optimize_row") if target_apply else tr("btn_revert_row"))
             btn.setObjectName("enableBtn" if target_apply else "secondaryBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(
                 lambda _checked=False, k=tw.spec.key, app=target_apply: self.toggle_tweak_now(k, app)
             )

@@ -103,9 +103,11 @@ class UpdateDialog(QDialog):
         is_portable = bool(getattr(sys, "frozen", False)) and bool(info.download_url)
         if is_portable:
             self.btn_primary = QPushButton(tr("upd_btn_install"))
+            self.btn_primary.setObjectName("primaryBtn")
             self.btn_primary.clicked.connect(self._start_portable_update)
         else:
             self.btn_primary = QPushButton(tr("upd_btn_git_pull"))
+            self.btn_primary.setObjectName("primaryBtn")
             self.btn_primary.clicked.connect(self._run_git_update)
         btns.addWidget(self.btn_primary)
 
