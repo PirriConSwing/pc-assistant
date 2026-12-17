@@ -22,15 +22,18 @@
 **PC Assistant** is a lightweight, privacy-first Windows desktop application (System Tray + GUI + CLI) that monitors hardware health, cleans safe temporary clutter, manages Windows startup apps, diagnoses your local network & router, and integrates **8 AI providers** with safe tool-calling.
 
 ### ✨ Key Features
-- **System Dashboard**: Real-time radial gauges (CPU, RAM, Primary Disk), top memory-consuming processes, safe whitelisted temp cleanup (`>24h`), and live hardware/tracking specs (`My PC`).
+- **System Dashboard**: Real-time radial gauges (**CPU, RAM, GPU, Primary Disk**), top memory-consuming processes, safe whitelisted temp cleanup (`>24h`), and live hardware/tracking specs (`My PC`).
 - **Reversible Windows Startup Manager**: Enable/disable startup apps one by one via native `StartupApproved\Run` (100% reversible and synced with Task Manager).
 - **Network & Gaming Manager**:
   - Dynamic network adapter detection (works on any PC's Ethernet or Wi-Fi).
-  - Live throughput, 2-hop ping bottleneck diagnosis (LAN Router vs ISP), on-demand Cloudflare speedtest, and Wi-Fi channel congestion scanner.
+  - Compact **live network sparkline** (real-time bandwidth graph with zero idle cost), 2-hop ping bottleneck diagnosis (LAN Router vs ISP), on-demand Cloudflare speedtest, and Wi-Fi channel congestion scanner.
   - LAN device discovery with editable aliases + encrypted router credentials in **Windows Credential Manager** (`keyring`).
   - Reversible DNS benchmark/changer and Gaming NIC power-saving optimizer with UAC elevation & rollback backup.
-- **Hybrid Multi-AI Chat**: Full **Markdown** rendering (headings, code blocks, tables), quick-action chips, live model selector, and 1-click **AI Plan** setup dialog.
-- **Accessibility & Personalization**: Auto-detected **EN / ES / CA** interface, **5 eye-friendly themes** (4 dark + 1 soft daylight), `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..4`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
+- **Windows Integrity**: Diagnostics and repair of corrupted Windows system files (**DISM, SFC, CHKDSK**) with reinforced confirmation warnings, punctual UAC elevation, and clean output.
+- **Services & Tweaks**: Centralized control of telemetry/bloat services, privacy & performance tweaks, scheduled tasks, and Windows power plans — includes a **1-click safe profile** and reversible backup while always protecting critical Windows services and thermal/undervolt tools.
+- **Collapsible Hybrid Multi-AI Chat**: Slide-out lateral chat drawer (`Ctrl+L`) with full **Markdown** rendering (headings, code blocks, tables), quick-action chips, live model selector, and 1-click **AI Plan** setup dialog.
+- **1-Click In-App Auto-Updater**: Checks GitHub Releases and updates the portable app in 1 click while preserving `.env` (API keys) and `data/` (backups & aliases).
+- **Accessibility & Personalization**: **100% localized ES / EN / CA** interface (tabs, tables, and modal dialogs), **6 eye-friendly themes** (5 dark — including *Granate Oscuro* — + 1 soft daylight), custom vector logo & taskbar icon, `A+`/`A-` font scaling, keyboard shortcuts (`Ctrl+1..5`, `F5`, `Ctrl+L`), and **Environment Check** wizard on first launch.
 
 ### 🤖 Supported AI Providers
 
@@ -89,15 +92,18 @@ pytest -v
 **PC Assistant** es una aplicación de escritorio para Windows (Bandeja del sistema + Interfaz gráfica + CLI) diseñada para mantener tu ordenador optimizado, gestionar el arranque, diagnosticar tu red y router, y ofrecer un chat inteligente con **8 proveedores de IA** bajo un estricto motor de seguridad.
 
 ### ✨ Funciones Principales
-- **Panel del Sistema**: Diales radiales en vivo (CPU, RAM, Disco Principal), procesos que más consumen, limpieza segura de temporales (`>24h`) y ventana **`ℹ Mi PC`** con todas las especificaciones y elementos rastreados.
+- **Panel del Sistema**: Diales radiales en vivo (**CPU, RAM, GPU, Disco Principal**), procesos que más consumen, limpieza segura de temporales (`>24h`) y ventana **`ℹ Mi PC`** con todas las especificaciones y elementos rastreados.
 - **Gestor de Inicio de Windows**: Activa o desactiva programas al arrancar uno por uno mediante `StartupApproved\Run` (100% reversible y sincronizado con el Administrador de tareas).
 - **Gestor de Red y Gaming**:
   - Detección automática de los adaptadores de red de cualquier PC (Ethernet o Wi-Fi).
-  - Velocidad en vivo, diagnóstico de cuello de botella en 2 saltos (Router LAN vs Operador), test de velocidad bajo demanda (Cloudflare) y escáner de congestión de canales Wi-Fi.
+  - **Gráfica compacta de red en tiempo real** (sin consumo en reposo), diagnóstico de cuello de botella en 2 saltos (Router LAN vs Operador), test de velocidad bajo demanda (Cloudflare) y escáner de congestión de canales Wi-Fi.
   - Descubrimiento de dispositivos en tu red local con alias editables y credenciales del router cifradas en **Windows Credential Manager** (`keyring`).
   - Comparativa/cambio de DNS y optimización de ahorro de energía en tarjeta de red con elevación UAC puntual y copia de seguridad reversible.
-- **Chat Híbrido Multi-IA**: Renderizado completo de **Markdown** (títulos, bloques de código y tablas), accesos rápidos, selector de modelo en vivo y diálogo **Configurar IA / Plan** en 1 clic.
-- **Accesibilidad y Personalización**: Idioma automático **ES / EN / CA**, **5 temas visuales suaves** (4 oscuros + 1 claro de día), escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..4`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
+- **Integridad de Windows**: Diagnóstico y reparación de archivos corruptos del sistema (**DISM, SFC, CHKDSK**) con avisos de confirmación reforzados, elevación UAC puntual y salida limpia.
+- **Servicios y Ajustes**: Control centralizado de servicios de telemetría/bloatware, ajustes de privacidad y rendimiento, tareas programadas y planes de energía de Windows — incluye **perfil seguro en 1 clic** y copia de seguridad reversible protegiendo siempre servicios críticos y herramientas de undervolt/térmicas.
+- **Chat Desplegable Híbrido Multi-IA**: Panel lateral desplegable (`Ctrl+L`) con renderizado completo de **Markdown** (títulos, bloques de código y tablas), accesos rápidos, selector de modelo en vivo y diálogo **Configurar IA / Plan** en 1 clic.
+- **Actualizador Integrado en 1 Clic**: Comprueba GitHub Releases y actualiza la app portátil en 1 clic preservando `.env` (claves API) y `data/` (backups y alias).
+- **Accesibilidad y Personalización**: Interfaz **100% traducida en ES / EN / CA** (pestañas, tablas y ventanas modales), **6 temas visuales suaves** (5 oscuros — incluyendo *Granate Oscuro* — + 1 claro de día), logo vectorial propio e icono en barra de tareas, escala de letra `A+`/`A-`, atajos de teclado (`Ctrl+1..5`, `F5`, `Ctrl+L`) y asistente **Estado del Entorno** al primer arranque.
 
 ### 🤖 Proveedores de IA Soportados
 
@@ -150,15 +156,18 @@ pytest -v
 **PC Assistant** és una aplicació d'escriptori per a Windows (Safata del sistema + Interfície gràfica + CLI) dissenyada per mantenir el teu ordinador optimitzat, gestionar l'arrencada, diagnosticar la teva xarxa i el router, i oferir un xat intel·ligent amb **8 proveïdors d'IA** sota un estricte motor de seguretat.
 
 ### ✨ Funcions Principals
-- **Tauler del Sistema**: Dials radials en temps real (CPU, RAM, Disc Principal), processos que més consumeixen, neteja segura de temporals (`>24h`) i finestra **`ℹ El meu PC`** amb totes les especificacions i elements rastrejats.
+- **Tauler del Sistema**: Dials radials en temps real (**CPU, RAM, GPU, Disc Principal**), processos que més consumeixen, neteja segura de temporals (`>24h`) i finestra **`ℹ El meu PC`** amb totes les especificacions i elements rastrejats.
 - **Gestor d'Inici de Windows**: Activa o desactiva programes a l'arrencada un per un mitjançant `StartupApproved\Run` (100% reversible i sincronitzat amb l'Administrador de tasques).
 - **Gestor de Xarxa i Gaming**:
   - Detecció automàtica dels adaptadors de xarxa de qualsevol PC (Ethernet o Wi-Fi).
-  - Velocitat en directe, diagnòstic de coll d'ampolla en 2 salts (Router LAN vs Operador), test de velocitat sota demanda (Cloudflare) i escàner de congestió de canals Wi-Fi.
+  - **Gràfica compacta de xarxa en temps real** (sense consum en repòs), diagnòstic de coll d'ampolla en 2 salts (Router LAN vs Operador), test de velocitat sota demanda (Cloudflare) i escàner de congestió de canals Wi-Fi.
   - Descobriment de dispositius a la xarxa local amb àlies editables i credencials del router xifrades a **Windows Credential Manager** (`keyring`).
   - Comparativa/canvi de DNS i optimització d'estalvi d'energia en targeta de xarxa amb elevació UAC puntual i còpia de seguretat reversible.
-- **Xat Híbrid Multi-IA**: Renderitzat complet de **Markdown** (títols, blocs de codi i taules), accessos ràpids, selector de model en directe i diàleg **Configurar IA / Pla** en 1 clic.
-- **Accessibilitat i Personalització**: Idioma automàtic **ES / EN / CA**, **5 temes visuals suaus** (4 foscos + 1 clar de dia), escala de lletra `A+`/`A-`, dreceres de teclat (`Ctrl+1..4`, `F5`, `Ctrl+L`) i assistent **Estat de l'Entorn** a la primera obertura.
+- **Integritat de Windows**: Diagnòstic i reparació d'arxius corruptes del sistema (**DISM, SFC, CHKDSK**) amb avisos de confirmació reforçats, elevació UAC puntual i sortida neta.
+- **Serveis i Ajustos**: Control centralitzat de serveis de telemetria/bloatware, ajustos de privadesa i rendiment, tasques programades i plans d'energia de Windows — inclou **perfil segur en 1 clic** i còpia de seguretat reversible protegint sempre serveis crítics i eines d'undervolt/tèrmiques.
+- **Xat Desplegable Híbrid Multi-IA**: Tauler lateral desplegable (`Ctrl+L`) amb renderitzat complet de **Markdown** (títols, blocs de codi i taules), accessos ràpids, selector de model en directe i diàleg **Configurar IA / Pla** en 1 clic.
+- **Actualitzador Integrat en 1 Clic**: Comprova GitHub Releases i actualitza l'app portàtil en 1 clic preservant `.env` (claus API) i `data/` (còpies de seguretat i àlies).
+- **Accessibilitat i Personalització**: Interfície **100% traduïda en ES / EN / CA** (pestanyes, taules i finestres modals), **6 temes visuals suaus** (5 foscos — incloent-hi *Granate Oscuro* — + 1 clar de dia), logotip vectorial propi i icona a la barra de tasques, escala de lletra `A+`/`A-`, dreceres de teclat (`Ctrl+1..5`, `F5`, `Ctrl+L`) i assistent **Estat de l'Entorn** a la primera obertura.
 
 ### 🤖 Proveïdors d'IA Suportats
 
