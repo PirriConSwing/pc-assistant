@@ -193,58 +193,109 @@ QTabWidget::pane {{
     padding: 4px;
 }}
 QTabBar::tab {{
-    background-color: {p.card};
+    background-color: transparent;
     color: {p.text_muted};
-    border: 1px solid {p.border};
-    padding: 10px 24px;
-    min-width: 120px;
+    border: 1.5px solid transparent;
+    padding: 9px 22px;
+    min-width: 116px;
     border-radius: 13px;
     margin-right: 8px;
     margin-bottom: 8px;
     font-weight: 600;
 }}
 QTabBar::tab:selected {{
-    background-color: {p.accent};
-    color: {p.accent_text};
-    border: 1.5px solid {p.accent};
+    background-color: {p.card};
+    color: {p.accent};
+    border: 2px solid {p.accent};
     font-weight: 800;
 }}
 QTabBar::tab:hover:!selected {{
     background-color: {p.hover_surface};
-    border: 1.5px solid {p.accent};
+    border: 1.5px solid {p.border};
     color: {p.text};
 }}
 QTabBar::tab:focus {{
     border: 2px solid {p.accent};
 }}
 QPushButton {{
-    background-color: {p.accent};
-    color: {p.accent_text};
-    border: none;
+    background-color: {p.card};
+    color: {p.text};
+    border: 1.5px solid {p.border};
     border-radius: 12px;
     padding: 7px 14px;
     min-height: 22px;
-    font-weight: 700;
+    font-weight: 600;
 }}
 QPushButton:hover {{
-    background-color: {p.accent_hover};
+    background-color: {p.hover_surface};
+    border: 1.5px solid {p.accent};
+    color: {p.text};
+}}
+QPushButton:pressed {{
+    background-color: {p.surface};
+    border: 1.5px solid {p.accent_hover};
+    padding-top: 8px;
+    padding-bottom: 6px;
+}}
+QPushButton:checked {{
+    background-color: {p.hover_surface};
+    color: {p.accent};
+    border: 2px solid {p.accent};
+    font-weight: 800;
 }}
 QPushButton:focus {{
-    border: 2px solid {p.text};
+    border: 2px solid {p.accent};
 }}
 QPushButton:disabled {{
     background-color: {p.disabled_bg};
     color: {p.disabled_text};
+    border: 1.5px solid {p.disabled_bg};
+}}
+QPushButton#primaryBtn {{
+    background-color: {p.hover_surface};
+    color: {p.title_accent};
+    border: 1.5px solid {p.accent};
+    font-weight: 700;
+}}
+QPushButton#primaryBtn:hover {{
+    background-color: {p.accent};
+    color: {p.accent_text};
+    border: 1.5px solid {p.accent_hover};
+}}
+QPushButton#primaryBtn:pressed {{
+    background-color: {p.accent_hover};
+    color: {p.accent_text};
+    border: 1.5px solid {p.accent};
+    padding-top: 8px;
+    padding-bottom: 6px;
+}}
+QPushButton#primaryBtn:disabled {{
+    background-color: {p.disabled_bg};
+    color: {p.disabled_text};
+    border: 1.5px solid {p.disabled_bg};
 }}
 QPushButton#secondaryBtn {{
-    background-color: {p.card};
+    background-color: {p.surface};
     color: {p.text};
-    border: 1px solid {p.border};
+    border: 1.5px solid {p.border};
     font-weight: 600;
 }}
 QPushButton#secondaryBtn:hover {{
     background-color: {p.hover_surface};
-    border-color: {p.accent};
+    border: 1.5px solid {p.accent};
+    color: {p.text};
+}}
+QPushButton#secondaryBtn:pressed {{
+    background-color: {p.card};
+    border: 1.5px solid {p.accent_hover};
+    padding-top: 8px;
+    padding-bottom: 6px;
+}}
+QPushButton#secondaryBtn:checked {{
+    background-color: {p.hover_surface};
+    color: {p.accent};
+    border: 2px solid {p.accent};
+    font-weight: 800;
 }}
 QPushButton#secondaryBtn:focus {{
     border: 2px solid {p.accent};
@@ -263,6 +314,10 @@ QPushButton#chipBtn:hover {{
     background-color: {p.hover_surface};
     border-color: {p.accent};
 }}
+QPushButton#chipBtn:pressed {{
+    background-color: {p.surface};
+    border-color: {p.accent_hover};
+}}
 QPushButton#disableBtn {{
     background-color: #3b1e36;
     color: #ffb3b3;
@@ -275,6 +330,10 @@ QPushButton#disableBtn {{
 }}
 QPushButton#disableBtn:hover {{
     background-color: #54284b;
+    border-color: #ff8a8a;
+}}
+QPushButton#disableBtn:pressed {{
+    background-color: #2b1427;
 }}
 QPushButton#enableBtn {{
     background-color: #233329;
@@ -288,6 +347,10 @@ QPushButton#enableBtn {{
 }}
 QPushButton#enableBtn:hover {{
     background-color: #2d4737;
+    border-color: #6ee7b7;
+}}
+QPushButton#enableBtn:pressed {{
+    background-color: #19241d;
 }}
 QTableWidget {{
     background-color: {p.input_bg};
@@ -406,11 +469,11 @@ QComboBox QAbstractItemView {{
     border: 1px solid {p.border};
 }}
 QToolTip {{
-    background-color: {p.card};
+    background-color: {p.surface};
     color: {p.text};
-    border: 1px solid {p.accent};
-    border-radius: 8px;
-    padding: 6px 10px;
+    border: 1.5px solid {p.accent};
+    border-radius: 10px;
+    padding: 8px 12px;
     font-size: 12.5px;
 }}
 QPushButton#chatToggleBtn {{
@@ -426,6 +489,10 @@ QPushButton#chatToggleBtn:hover {{
     background-color: {p.accent};
     color: {p.accent_text};
     border: 1.5px solid {p.accent};
+}}
+QPushButton#chatToggleBtn:pressed {{
+    background-color: {p.accent_hover};
+    color: {p.accent_text};
 }}
 QFrame#chatDrawer {{
     background-color: {p.surface};
@@ -478,5 +545,9 @@ QPushButton#chatMiniBtn:hover {{
     background-color: {p.hover_surface};
     color: {p.text};
     border-color: {p.accent};
+}}
+QPushButton#chatMiniBtn:pressed {{
+    background-color: {p.card};
+    border-color: {p.accent_hover};
 }}
 """

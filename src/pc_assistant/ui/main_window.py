@@ -62,6 +62,7 @@ from pc_assistant.ui.update_dialog import UpdateDialog
 from pc_assistant.updater import UpdateInfo, check_for_updates
 from pc_assistant.ui.widgets import (
     BrandLogoWidget,
+    ButtonHoverHintFilter,
     ChatFeed,
     LoadingBanner,
     RadialGauge,
@@ -183,6 +184,7 @@ class AIConfigDialog(QDialog):
         btn_cancel.clicked.connect(self.reject)
 
         btn_save = QPushButton(tr("ai_btn_save"))
+        btn_save.setObjectName("primaryBtn")
         btn_save.clicked.connect(self._save_and_accept)
 
         btns.addWidget(self._btn_test)
@@ -327,6 +329,8 @@ class MainWindow(QMainWindow):
         self._ai_pulse_timer.timeout.connect(self._toggle_ai_pulse)
 
         self._build_ui()
+        self._hover_hint_filter = ButtonHoverHintFilter(self.status_bar_label, self)
+        self._hover_hint_filter.install_on_subtree(self)
         self.apply_theme(self._current_theme)
         self.apply_translations()
         self._setup_shortcuts()
@@ -508,6 +512,7 @@ class MainWindow(QMainWindow):
         self.btn_dry_clean.clicked.connect(lambda: self.run_cleanup(dry_run=True))
 
         self.btn_clean = QPushButton("Limpiar temporales")
+        self.btn_clean.setObjectName("primaryBtn")
         self.btn_clean.setToolTip(
             "Elimina solo archivos temporales seguros en lista blanca (>24h). Nunca toca tus documentos personales."
         )
@@ -622,6 +627,7 @@ class MainWindow(QMainWindow):
         self.chat_input.returnPressed.connect(self.send_chat_message)
 
         self.btn_send = QPushButton(tr("btn_send"))
+        self.btn_send.setObjectName("primaryBtn")
         self.btn_send.clicked.connect(self.send_chat_message)
 
         input_row.addWidget(self.chat_input, 1)
@@ -759,6 +765,7 @@ class MainWindow(QMainWindow):
                 text_hex=palette.text,
             )
         )
+        self.status_bar_label.setStyleSheet(f"color: {palette.text_muted}; font-size: 12.5px;")
         self.network_tab.apply_theme(palette)
         self._update_ai_badge()
 
@@ -1022,6 +1029,7 @@ class MainWindow(QMainWindow):
 
             btn = QPushButton(tr("btn_disable") if app.enabled else tr("btn_enable"))
             btn.setObjectName("disableBtn" if app.enabled else "enableBtn")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setAccessibleName(
                 f"{'Desactivar' if app.enabled else 'Activar'} {app.name} en el inicio de Windows"
             )

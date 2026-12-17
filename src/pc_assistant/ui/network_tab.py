@@ -212,6 +212,7 @@ class RouterConfigDialog(QDialog):
         self._test_worker: _RouterTestWorker | None = None
 
         btn_save = QPushButton(tr("rtr_btn_save"))
+        btn_save.setObjectName("primaryBtn")
         btn_save.clicked.connect(self._on_save)
 
         btn_delete = QPushButton(tr("rtr_btn_delete"))
@@ -394,6 +395,7 @@ class NetworkTab(QWidget):
         actions.setSpacing(8)
 
         self.btn_refresh_net = QPushButton("Analizar red")
+        self.btn_refresh_net.setObjectName("primaryBtn")
         self.btn_refresh_net.setToolTip(
             "Mide tráfico actual, ping al router y a Internet y lista los procesos con más conexiones activas."
         )
@@ -466,6 +468,7 @@ class NetworkTab(QWidget):
         self.lbl_devices_hint = lbl
         lbl.setStyleSheet("color: #c7b8e8;")
         self.btn_scan_lan = QPushButton("Escanear red local")
+        self.btn_scan_lan.setObjectName("primaryBtn")
         self.btn_scan_lan.setToolTip(
             "Busca todos los equipos conectados a tu red local (IP, MAC y fabricante) para detectar intrusos."
         )
@@ -503,6 +506,7 @@ class NetworkTab(QWidget):
         self.btn_dns_cf.clicked.connect(lambda: self.apply_dns_change("1.1.1.1", "1.0.0.1"))
 
         self.btn_gaming_nic = QPushButton("Optimizar tarjeta de red (Gaming)")
+        self.btn_gaming_nic.setObjectName("primaryBtn")
         self.btn_gaming_nic.setToolTip(
             "Desactiva modos de ahorro de energía en tu tarjeta de red (Green Ethernet / Power Saving) "
             "para evitar micro-cortes o picos de ping. Requiere UAC y guarda backup."
@@ -843,12 +847,14 @@ class NetworkTab(QWidget):
 
             btn_alias = QPushButton("Renombrar")
             btn_alias.setObjectName("secondaryBtn")
+            btn_alias.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_alias.setAccessibleName(f"Renombrar dispositivo {display_alias}")
             btn_alias.clicked.connect(lambda _c=False, m=dev.mac, a=display_alias: self._rename_device(m, a))
             action_layout.addWidget(btn_alias)
 
             btn_block = QPushButton("Desbloquear" if dev.blocked else "Pausar")
             btn_block.setObjectName("enableBtn" if dev.blocked else "disableBtn")
+            btn_block.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_block.setAccessibleName(
                 f"{'Desbloquear' if dev.blocked else 'Pausar'} dispositivo {display_alias}"
             )

@@ -82,6 +82,7 @@ class EnvironmentCheckDialog(QDialog):
         btn_updates.clicked.connect(lambda: self._main_window.check_updates_async(manual=True))
 
         btn_continue = QPushButton(tr("btn_continue"))
+        btn_continue.setObjectName("primaryBtn")
         btn_continue.clicked.connect(self.accept)
 
         footer.addWidget(btn_recheck)

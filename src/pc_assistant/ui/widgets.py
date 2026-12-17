@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -16,13 +16,16 @@ from PySide6.QtGui import (
     QPixmap,
 )
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QProgressBar,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
+    QTabBar,
     QTableWidget,
     QTextBrowser,
     QVBoxLayout,
@@ -704,3 +707,48 @@ class NetworkSparklineWidget(QWidget):
             f"{self._peak_label}: {self._peak_mbps:.1f} Mbps",
         )
         painter.end()
+
+
+class ButtonHoverHintFilter(QObject):
+    """Aplica cursor de mano y muestra la descripción del botón en la barra de estado al pasar el ratón."""
+
+    def __init__(self, status_label: QLabel, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._status_label = status_label
+        self._active = False
+        self._saved_text = ""
+        self._last_hint = ""
+
+    def install_on_subtree(self, root: QWidget) -> None:
+        """Instala el filtro en todos los botones, pestañas y desplegables descendientes de root."""
+        for cls in (QPushButton, QTabBar, QComboBox):
+            for widget in root.findChildren(cls):
+                if isinstance(widget, (QPushButton, QTabBar)):
+                    widget.setCursor(Qt.CursorShape.PointingHandCursor)
+                widget.removeEventFilter(self)
+                widget.installEventFilter(self)
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        if isinstance(obj, (QPushButton, QTabBar, QComboBox)):
+            etype = event.type()
+            if etype == QEvent.Type.Enter:
+                if obj.isEnabled() and isinstance(obj, (QPushButton, QTabBar)):
+                    obj.setCursor(Qt.CursorShape.PointingHandCursor)
+                if isinstance(obj, QPushButton):
+                    tip = obj.toolTip().strip()
+                    if tip:
+                        clean_tip = " ".join(tip.splitlines()).strip()
+                        if len(clean_tip) > 140:
+                            clean_tip = f"{clean_tip[:137].rstrip()}..."
+                        if not self._active:
+                            self._saved_text = self._status_label.text()
+                        hint = f"ℹ {clean_tip}"
+                        self._last_hint = hint
+                        self._active = True
+                        self._status_label.setText(hint)
+            elif etype in (QEvent.Type.Leave, QEvent.Type.Hide, QEvent.Type.MouseButtonPress):
+                if self._active:
+                    if self._status_label.text() == self._last_hint:
+                        self._status_label.setText(self._saved_text)
+                    self._active = False
+        return super().eventFilter(obj, event)
