@@ -58,6 +58,8 @@ from pc_assistant.ui.network_tab import NetworkTab
 from pc_assistant.ui.services_tab import ServicesOptimizationTab
 from pc_assistant.ui.specs_dialog import SystemSpecsDialog
 from pc_assistant.ui.themes import THEMES, build_stylesheet, get_theme
+from pc_assistant.ui.update_dialog import UpdateDialog
+from pc_assistant.updater import UpdateInfo, check_for_updates
 from pc_assistant.ui.widgets import (
     BrandLogoWidget,
     ChatFeed,
@@ -81,6 +83,17 @@ class _AITestWorker(QThread):
     def run(self) -> None:
         ok, msg = test_ai_connection(self._settings)
         self.finished_result.emit(ok, msg)
+
+
+class _UpdateCheckWorker(QThread):
+    finished_info = Signal(object, bool)
+
+    def __init__(self, manual: bool = False) -> None:
+        super().__init__()
+        self._manual = manual
+
+    def run(self) -> None:
+        self.finished_info.emit(check_for_updates(), self._manual)
 
 
 class AIConfigDialog(QDialog):
@@ -303,6 +316,7 @@ class MainWindow(QMainWindow):
         self._chat_open = False
         self._drawer_anim: QPropertyAnimation | None = None
         self._last_startup_apps: list[StartupApp] = []
+        self._latest_update_info: UpdateInfo | None = None
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
         self.setMinimumSize(940, 680)
@@ -379,6 +393,11 @@ class MainWindow(QMainWindow):
         )
         self.btn_header_ai_plan.clicked.connect(self.open_ai_config_dialog)
 
+        self.btn_update_available = QPushButton("")
+        self.btn_update_available.setVisible(False)
+        self.btn_update_available.setToolTip("Hay una nueva versión disponible en GitHub Releases.")
+        self.btn_update_available.clicked.connect(self.open_update_dialog)
+
         self.btn_font_scale = QPushButton("A+")
         self.btn_font_scale.setObjectName("secondaryBtn")
         self.btn_font_scale.setCheckable(True)
@@ -397,6 +416,7 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(self.btn_specs)
         top_bar.addWidget(self.btn_env_check)
         top_bar.addWidget(self.btn_header_ai_plan)
+        top_bar.addWidget(self.btn_update_available)
         root_layout.addLayout(top_bar)
 
         self.status_bar_label = QLabel(tr("ready"))
@@ -795,6 +815,10 @@ class MainWindow(QMainWindow):
         self.network_tab.apply_translations()
         self.integrity_tab.apply_translations()
         self.services_tab.apply_translations()
+        if self._latest_update_info and self._latest_update_info.has_update:
+            self.btn_update_available.setText(
+                tr("upd_badge_fmt").format(ver=self._latest_update_info.latest_version)
+            )
         self._update_ai_badge()
 
     def clear_chat_conversation(self) -> None:
@@ -888,6 +912,41 @@ class MainWindow(QMainWindow):
     def start_monitoring(self) -> None:
         self.refresh_metrics()
         self._refresh_timer.start()
+        QTimer.singleShot(2500, self.check_updates_async)
+
+    def check_updates_async(self, manual: bool = False) -> None:
+        worker = _UpdateCheckWorker(manual=manual)
+        worker.finished_info.connect(self._on_update_check_done)
+        self._track_worker(worker)
+        worker.start()
+
+    def _on_update_check_done(self, info: UpdateInfo | None, manual: bool) -> None:
+        if info is None:
+            if manual:
+                QMessageBox.information(self, "Actualizaciones", "No se pudo conectar con GitHub Releases.")
+            return
+        self._latest_update_info = info
+        if info.has_update:
+            self.btn_update_available.setText(tr("upd_badge_fmt").format(ver=info.latest_version))
+            self.btn_update_available.setVisible(True)
+            if manual:
+                self.open_update_dialog()
+        elif manual:
+            QMessageBox.information(
+                self,
+                "Actualizaciones",
+                tr("upd_up_to_date").format(ver=info.current_version),
+            )
+
+    def open_update_dialog(self) -> None:
+        if self._latest_update_info is None:
+            return
+        dlg = UpdateDialog(
+            info=self._latest_update_info,
+            on_restart_requested=self.prepare_for_quit,
+            parent=self,
+        )
+        dlg.exec()
 
     def stop_monitoring(self) -> None:
         self._refresh_timer.stop()
