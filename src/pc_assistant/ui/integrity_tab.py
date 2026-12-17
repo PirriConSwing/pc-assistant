@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -26,6 +27,7 @@ from pc_assistant.integrity import (
 )
 from pc_assistant.network.optimizer import is_user_admin
 from pc_assistant.policy import ActionPlan, PolicyEngine
+from pc_assistant.ui.storage_panel import StorageAnalyzerWidget
 from pc_assistant.ui.widgets import LoadingBanner
 
 
@@ -61,8 +63,14 @@ class IntegrityTab(QWidget):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        root = QVBoxLayout(self)
-        root.setContentsMargins(14, 14, 14, 14)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(10, 10, 10, 10)
+        outer.setSpacing(8)
+
+        self.sub_tabs = QTabWidget()
+        repair_page = QWidget()
+        root = QVBoxLayout(repair_page)
+        root.setContentsMargins(10, 10, 10, 10)
         root.setSpacing(10)
 
         top_row = QHBoxLayout()
@@ -139,6 +147,12 @@ class IntegrityTab(QWidget):
         footer.addWidget(self.btn_clear_log)
         root.addLayout(footer)
 
+        self.storage_panel = StorageAnalyzerWidget(policy=self.policy)
+        self.storage_panel.status_message.connect(self.status_message.emit)
+        self.sub_tabs.addTab(repair_page, tr("int_sub_repair"))
+        self.sub_tabs.addTab(self.storage_panel, tr("int_sub_storage"))
+        outer.addWidget(self.sub_tabs, 1)
+
     def apply_translations(self) -> None:
         """Actualiza los textos de los botones al idioma activo."""
         key_map = {
@@ -157,6 +171,9 @@ class IntegrityTab(QWidget):
         self.lbl_info.setText(tr("int_info"))
         self.lbl_admin_state.setText(tr("int_admin_on") if is_user_admin() else tr("int_admin_uac"))
         self.output_console.setPlaceholderText(tr("int_console_placeholder"))
+        self.sub_tabs.setTabText(0, tr("int_sub_repair"))
+        self.sub_tabs.setTabText(1, tr("int_sub_storage"))
+        self.storage_panel.apply_translations()
         if not self.output_console.toPlainText().strip():
             self.lbl_result_summary.setText(tr("int_summary_idle"))
 
