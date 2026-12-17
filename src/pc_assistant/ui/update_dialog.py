@@ -69,22 +69,18 @@ class UpdateDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        header = QLabel(
-            f"Versión actual: v{info.current_version}  →  Nueva versión: v{info.latest_version}"
-        )
+        header = QLabel(tr("upd_version_line").format(cur=info.current_version, new=info.latest_version))
         header.setStyleSheet("font-size: 14px; font-weight: 800; color: #ffd8b3;")
         layout.addWidget(header)
 
-        safe_note = QLabel(
-            "Tu configuración (.env, API keys, idioma, tema) y backups (data/) se conservan intactos."
-        )
+        safe_note = QLabel(tr("upd_safe_note"))
         safe_note.setWordWrap(True)
         safe_note.setStyleSheet("color: #a7f3d0; font-size: 12px;")
         layout.addWidget(safe_note)
 
         self.notes_view = QPlainTextEdit()
         self.notes_view.setReadOnly(True)
-        self.notes_view.setPlainText(info.notes or "Consulta los detalles completos en GitHub Releases.")
+        self.notes_view.setPlainText(info.notes or tr("upd_notes_fallback"))
         layout.addWidget(self.notes_view, 1)
 
         self.progress_bar = QProgressBar()
@@ -113,7 +109,7 @@ class UpdateDialog(QDialog):
             self.btn_primary.clicked.connect(self._run_git_update)
         btns.addWidget(self.btn_primary)
 
-        btn_close = QPushButton("Cerrar")
+        btn_close = QPushButton(tr("btn_close"))
         btn_close.setObjectName("secondaryBtn")
         btn_close.clicked.connect(self.reject)
         btns.addWidget(btn_close)
@@ -123,7 +119,7 @@ class UpdateDialog(QDialog):
         self.btn_primary.setEnabled(False)
         self.progress_bar.setValue(0)
         self.progress_bar.setVisible(True)
-        self.lbl_status.setText("Descargando paquete portable...")
+        self.lbl_status.setText(tr("upd_downloading"))
 
         dest = Path(tempfile.gettempdir()) / (self._info.asset_name or f"PC-Assistant-v{self._info.latest_version}.zip")
         self._worker = _DownloadUpdateWorker(self._info.download_url, dest)
@@ -133,7 +129,7 @@ class UpdateDialog(QDialog):
         self._worker.start()
 
     def _on_zip_ready(self, zip_str: str) -> None:
-        self.lbl_status.setText("Aplicando actualización y reiniciando PC Assistant...")
+        self.lbl_status.setText(tr("upd_applying"))
         launch_portable_updater(Path(zip_str))
         self.accept()
         if self._on_restart_requested is not None:

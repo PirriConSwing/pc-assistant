@@ -101,7 +101,7 @@ class AIConfigDialog(QDialog):
 
     def __init__(self, settings: Settings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Configurar IA y Plan")
+        self.setWindowTitle(tr("ai_dlg_title"))
         self.resize(520, 410)
         self._settings = settings
         self._test_worker: _AITestWorker | None = None
@@ -110,10 +110,7 @@ class AIConfigDialog(QDialog):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
 
-        intro = QLabel(
-            "Elige tu proveedor de IA (Gemini, OpenAI, Claude, Groq, OpenRouter, DeepSeek, Ollama local o Custom), "
-            "tu plan y prueba la conexión antes de guardar."
-        )
+        intro = QLabel(tr("ai_dlg_intro"))
         intro.setWordWrap(True)
         intro.setStyleSheet("color: #c7b8e8; font-size: 12.5px;")
         layout.addWidget(intro)
@@ -129,9 +126,9 @@ class AIConfigDialog(QDialog):
         self.plan_combo = QComboBox()
         self.plan_combo.addItems(
             [
-                "Gratuito (Gemini / Groq / OpenRouter free / Ollama local)",
-                "De pago / Pro (API propia o servidor compatible)",
-                "Solo modo local (sin IA en la nube)",
+                tr("ai_plan_free"),
+                tr("ai_plan_pro"),
+                tr("ai_plan_local"),
             ]
         )
         if not get_provider_api_key(settings) and settings.ai_provider != "ollama":
@@ -142,28 +139,28 @@ class AIConfigDialog(QDialog):
         self.model_combo.setEditable(True)
 
         self.base_url_input = QLineEdit(settings.ai_base_url)
-        self.base_url_input.setPlaceholderText("Automático según proveedor (o URL OpenAI-compatible)")
+        self.base_url_input.setPlaceholderText(tr("ai_base_url_ph"))
 
         self.key_input = QLineEdit()
         self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
-        self.key_input.setPlaceholderText("Pega aquí tu API Key (no requerida en Ollama local)")
+        self.key_input.setPlaceholderText(tr("ai_key_ph"))
 
         key_row = QWidget()
         key_layout = QHBoxLayout(key_row)
         key_layout.setContentsMargins(0, 0, 0, 0)
         key_layout.setSpacing(6)
-        self._btn_toggle_key = QPushButton("Mostrar")
+        self._btn_toggle_key = QPushButton(tr("btn_show"))
         self._btn_toggle_key.setObjectName("secondaryBtn")
         self._btn_toggle_key.setCheckable(True)
         self._btn_toggle_key.toggled.connect(self._toggle_key_visibility)
         key_layout.addWidget(self.key_input, 1)
         key_layout.addWidget(self._btn_toggle_key)
 
-        form.addRow("Proveedor IA:", self.provider_combo)
-        form.addRow("Tu plan:", self.plan_combo)
-        form.addRow("Modelo:", self.model_combo)
-        form.addRow("Base URL:", self.base_url_input)
-        form.addRow("API Key:", key_row)
+        form.addRow(tr("ai_lbl_provider"), self.provider_combo)
+        form.addRow(tr("ai_lbl_plan"), self.plan_combo)
+        form.addRow(tr("ai_lbl_model"), self.model_combo)
+        form.addRow(tr("ai_lbl_base_url"), self.base_url_input)
+        form.addRow(tr("ai_lbl_api_key"), key_row)
         layout.addLayout(form)
 
         self.lbl_error = QLabel("")
@@ -171,26 +168,21 @@ class AIConfigDialog(QDialog):
         self.lbl_error.setStyleSheet("color: #ffd8b3; font-size: 12px; font-weight: 600;")
         layout.addWidget(self.lbl_error)
 
-        hint = QLabel(
-            "Claves gratuitas en: <a style='color:#ffb36b;' "
-            "href='https://aistudio.google.com/apikey'>Google AI Studio</a> · "
-            "<a style='color:#ffb36b;' href='https://console.groq.com/keys'>Groq</a> · "
-            "<a style='color:#ffb36b;' href='https://openrouter.ai/keys'>OpenRouter</a>"
-        )
+        hint = QLabel(tr("ai_free_keys_hint"))
         hint.setOpenExternalLinks(True)
         hint.setStyleSheet("color: #a998cc; font-size: 12px;")
         layout.addWidget(hint)
 
         btns = QHBoxLayout()
-        self._btn_test = QPushButton("Probar conexión")
+        self._btn_test = QPushButton(tr("ai_btn_test"))
         self._btn_test.setObjectName("secondaryBtn")
         self._btn_test.clicked.connect(self._test_connection)
 
-        btn_cancel = QPushButton("Cancelar")
+        btn_cancel = QPushButton(tr("btn_cancel"))
         btn_cancel.setObjectName("secondaryBtn")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_save = QPushButton("Guardar y activar")
+        btn_save = QPushButton(tr("ai_btn_save"))
         btn_save.clicked.connect(self._save_and_accept)
 
         btns.addWidget(self._btn_test)
@@ -234,7 +226,7 @@ class AIConfigDialog(QDialog):
 
     def _toggle_key_visibility(self, checked: bool) -> None:
         self.key_input.setEchoMode(QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password)
-        self._btn_toggle_key.setText("Ocultar" if checked else "Mostrar")
+        self._btn_toggle_key.setText(tr("btn_hide") if checked else tr("btn_show"))
 
     def _build_candidate_settings(self) -> Settings:
         prov = self.provider_combo.currentText()
@@ -259,16 +251,16 @@ class AIConfigDialog(QDialog):
 
     def _test_connection(self) -> None:
         self._btn_test.setEnabled(False)
-        self._btn_test.setText("Probando...")
+        self._btn_test.setText(tr("ai_btn_testing"))
         self.lbl_error.setStyleSheet("color: #ffd8b3; font-size: 12px; font-weight: 600;")
-        self.lbl_error.setText("Comprobando conexión con el proveedor...")
+        self.lbl_error.setText(tr("ai_testing_msg"))
         self._test_worker = _AITestWorker(self._build_candidate_settings())
         self._test_worker.finished_result.connect(self._on_test_done)
         self._test_worker.start()
 
     def _on_test_done(self, ok: bool, msg: str) -> None:
         self._btn_test.setEnabled(True)
-        self._btn_test.setText("Probar conexión")
+        self._btn_test.setText(tr("ai_btn_test"))
         self.lbl_error.setStyleSheet(
             f"color: {'#a7f3d0' if ok else '#ffb3b3'}; font-size: 12px; font-weight: 600;"
         )
