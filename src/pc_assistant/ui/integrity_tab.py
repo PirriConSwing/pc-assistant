@@ -97,7 +97,7 @@ class IntegrityTab(QWidget):
             btn = QPushButton(tr(i18n_key))
             if is_secondary:
                 btn.setObjectName("secondaryBtn")
-            btn.setMinimumHeight(36)
+            btn.setMinimumHeight(38)
             mode = "Repara archivos del sistema" if spec.modifies_system else "Solo lectura (no modifica archivos)"
             btn.setToolTip(
                 f"{spec.description}\n• Modo: {mode}\n• Duración estimada: {spec.estimated_time}\n• Comando: {spec.command}"
