@@ -203,3 +203,31 @@ def test_main_window_starts_fully_translated_when_english_configured() -> None:
     finally:
         set_language("es")
         window.prepare_for_quit()
+
+
+def test_chat_feed_long_markdown_has_no_extra_bottom_space() -> None:
+    app = _get_app()
+    from pc_assistant.ui.widgets import ChatFeed, MarkdownBubbleBody
+
+    feed = ChatFeed()
+    feed.resize(400, 600)
+    feed.show()
+    long_md = (
+        "# Informe Extendido\n\n"
+        + "\n\n".join(
+            f"Párrafo {i}: detalle completo de optimización de procesos, memoria RAM y servicios en Windows."
+            for i in range(1, 7)
+        )
+        + "\n\n- Punto uno\n- Punto dos\n- Punto tres\n\n"
+        "| Elemento | Estado |\n| :--- | :--- |\n| CPU | OK |\n| Disco | Saludable |\n"
+    )
+    feed.add_message("PC Assistant", long_md, is_user=False)
+
+    bodies = feed.findChildren(MarkdownBubbleBody)
+    assert len(bodies) == 1
+    body = bodies[0]
+    body._sync_height()
+    doc_h = int(body.document().documentLayout().documentSize().height())
+    assert abs(body.height() - doc_h) <= 16
+    feed.close()
+    feed.deleteLater()

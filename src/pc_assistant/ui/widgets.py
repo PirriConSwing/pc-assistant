@@ -94,13 +94,23 @@ class MarkdownBubbleBody(QTextBrowser):
         self.setStyleSheet("QTextBrowser { background: transparent; border: none; padding: 0px; }")
         self.document().setDocumentMargin(2)
         self.setHtml(render_markdown_to_html(md_text))
+        self.document().documentLayout().documentSizeChanged.connect(self._sync_height)
         self._sync_height()
+        QTimer.singleShot(0, self, self._sync_height)
 
-    def _sync_height(self) -> None:
-        width = max(240, self.width() or 540)
-        self.document().setTextWidth(width)
-        doc_height = int(self.document().size().height()) + 6
-        self.setFixedHeight(max(24, doc_height))
+    def _sync_height(self, _size=None) -> None:
+        vw = self.viewport().width()
+        width = vw if vw >= 120 else max(240, self.width() or 340)
+        self.document().setTextWidth(float(width))
+        doc_height = int(self.document().documentLayout().documentSize().height()) + 4
+        target_h = max(24, doc_height)
+        if self.height() != target_h:
+            self.setFixedHeight(target_h)
+            self.updateGeometry()
+
+    def showEvent(self, event) -> None:  # type: ignore[override]
+        super().showEvent(event)
+        self._sync_height()
 
     def resizeEvent(self, event) -> None:  # type: ignore[override]
         super().resizeEvent(event)
@@ -297,12 +307,15 @@ class ChatFeed(QScrollArea):
     def add_message(self, sender: str, text: str, is_user: bool = False) -> None:
         """Añade una burbuja redondeada alineada a la derecha (usuario) o izquierda (asistente)."""
         row = QHBoxLayout()
-        row.setContentsMargins(0, 0, 0, 0)
+        row.setContentsMargins(0, 0, 0 if is_user else 16, 0)
 
         bubble = QFrame()
         bubble.setObjectName("userBubble" if is_user else "assistantBubble")
         bubble.setMaximumWidth(620 if is_user else 780)
-        bubble.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        bubble.setSizePolicy(
+            QSizePolicy.Policy.Preferred if is_user else QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Maximum,
+        )
 
         b_layout = QVBoxLayout(bubble)
         b_layout.setContentsMargins(14, 10, 14, 10)
@@ -326,13 +339,12 @@ class ChatFeed(QScrollArea):
             row.addStretch(1)
             row.addWidget(bubble)
         else:
-            row.addWidget(bubble)
-            row.addStretch(1)
+            row.addWidget(bubble, 1)
 
         # Inserta justo antes del stretch final
         self._layout.insertLayout(self._layout.count() - 1, row)
         self._message_count += 1
-        QTimer.singleShot(25, self._scroll_to_bottom)
+        QTimer.singleShot(25, self, self._scroll_to_bottom)
 
     def show_typing(self, text: str = "Pensando") -> None:
         """Muestra una burbuja animada del asistente mientras genera respuesta."""
@@ -417,6 +429,11 @@ class ChatFeed(QScrollArea):
     def _scroll_to_bottom(self) -> None:
         bar = self.verticalScrollBar()
         bar.setValue(bar.maximum())
+
+    def resizeEvent(self, event) -> None:  # type: ignore[override]
+        super().resizeEvent(event)
+        for body in self._container.findChildren(MarkdownBubbleBody):
+            body._sync_height()
 
 
 def render_brand_pixmap(

@@ -75,5 +75,5 @@ def test_primary_cta_and_hover_hints_on_main_window() -> None:
         QCoreApplication.sendEvent(win.btn_specs, QEvent(QEvent.Type.Leave))
         assert win.status_bar_label.text() == "Acción completada correctamente."
     finally:
-        win.close()
+        win.prepare_for_quit()
         win.deleteLater()

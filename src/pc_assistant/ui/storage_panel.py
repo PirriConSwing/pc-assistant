@@ -138,9 +138,10 @@ class StorageAnalyzerWidget(QWidget):
         self._smart_worker: _SmartReadWorker | None = None
         self._current_root: StorageNode | None = None
         self._disk_health_map: dict[str, DiskHealthInfo] = {}
+        self._closing = False
+        self._health_loaded = False
         self._build_ui()
         self.refresh_drives()
-        QTimer.singleShot(0, self.refresh_disk_health)
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -291,6 +292,8 @@ class StorageAnalyzerWidget(QWidget):
 
     def refresh_disk_health(self) -> None:
         """Consulta en segundo plano (sin UAC) el tipo y salud física de cada disco."""
+        if self._closing:
+            return
         if self._health_worker is not None and self._health_worker.isRunning():
             return
         worker = _DiskHealthWorker()
@@ -701,8 +704,15 @@ class StorageAnalyzerWidget(QWidget):
         else:
             self._on_selection_changed()
 
+    def showEvent(self, event) -> None:  # type: ignore[override]
+        super().showEvent(event)
+        if not self._health_loaded and not self._closing:
+            self._health_loaded = True
+            self.refresh_disk_health()
+
     def shutdown_workers(self) -> None:
         """Espera a que terminen los hilos activos de escaneo/salud antes de cerrar."""
+        self._closing = True
         if self._cancel_event is not None:
             self._cancel_event.set()
         for worker in (self._worker, self._health_worker, self._smart_worker, *self._lazy_workers):
