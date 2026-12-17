@@ -484,6 +484,65 @@ def _match_power_plan(plans: list[PowerPlanInfo], preference: str) -> PowerPlanI
     return None
 
 
+def _detect_power_preference(plans: list[PowerPlanInfo]) -> str:
+    """Traduce el plan de energía activo del equipo a la preferencia declarativa."""
+    active = next((p for p in plans if p.active), None)
+    if active is None:
+        return "keep"
+    low = active.name.lower()
+    if any(kw in low for kw in ("alto rendimiento", "high performance", "ultimate", "máximo rendimiento")):
+        return "high_performance"
+    if any(kw in low for kw in ("economizador", "power saver", "ahorro")):
+        return "power_saver"
+    if any(kw in low for kw in ("equilibrado", "balanced")):
+        return "balanced"
+    return "keep"
+
+
+def capture_current_state_as_preset(
+    overview: ServicesOverviewSnapshot | None = None,
+    name: str = "",
+) -> OptimizationPreset:
+    """Captura los servicios desactivados, ajustes activos y plan de energía actual como preset."""
+    snap = overview or collect_services_overview()
+    disabled_services = [
+        st.spec.name
+        for st in snap.services
+        if st.installed and st.start_type.lower() == "disabled"
+    ]
+    applied_tweaks = [tw.spec.key for tw in snap.tweaks if tw.applied]
+    power_pref = _detect_power_preference(snap.power_plans)
+
+    lang = get_language()
+    default_names = {
+        "es": "Estado actual de mi PC",
+        "en": "My Current PC State",
+        "ca": "Estat actual del meu PC",
+    }
+    default_descs = {
+        "es": "Perfil capturado desde los servicios, ajustes y plan de energía activos actualmente.",
+        "en": "Profile captured from your currently active services, tweaks, and power plan.",
+        "ca": "Perfil capturat des dels serveis, ajustos i pla d'energia actius actualment.",
+    }
+    chosen_name = name.strip() or default_names.get(lang, default_names["es"])
+    chosen_desc = default_descs.get(lang, default_descs["es"])
+
+    return sanitize_preset_dict(
+        {
+            "id": f"custom_{uuid.uuid4().hex[:8]}",
+            "name": chosen_name,
+            "description": chosen_desc,
+            "disable_services": disabled_services,
+            "apply_tweaks": applied_tweaks,
+            "power_preference": power_pref,
+            "gaming_nic": False,
+            "clean_temp": False,
+            "rationale": chosen_desc,
+        },
+        builtin=False,
+    )
+
+
 def plan_apply_preset(
     preset: OptimizationPreset,
     overview: ServicesOverviewSnapshot | None = None,

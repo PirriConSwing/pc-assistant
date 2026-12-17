@@ -16,6 +16,7 @@ from pc_assistant.policy import PolicyEngine, RiskLevel
 from pc_assistant.presets import (
     BUILTIN_PRESETS,
     OptimizationPreset,
+    capture_current_state_as_preset,
     delete_custom_preset,
     duplicate_preset,
     generate_preset_local,
@@ -188,6 +189,28 @@ def test_plan_apply_preset_requires_confirmation() -> None:
     assert plan.details["tweaks"] == ["telemetry_min"]
 
 
+def test_capture_current_state_as_preset_reads_active_settings() -> None:
+    overview = ServicesOverviewSnapshot(
+        services=[
+            ServiceStatus(spec=CURATED_SERVICES[0], installed=True, running=False, start_type="Disabled"),
+            ServiceStatus(spec=CURATED_SERVICES[1], installed=True, running=True, start_type="Automatic"),
+        ],
+        tweaks=[
+            SystemTweakStatus(spec=SYSTEM_TWEAKS[0], applied=True, detail="Optimizado"),
+            SystemTweakStatus(spec=SYSTEM_TWEAKS[1], applied=False, detail="Por defecto"),
+        ],
+        power_plans=[
+            PowerPlanInfo("11111111-1111-1111-1111-111111111111", "Equilibrado", False),
+            PowerPlanInfo("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "Alto rendimiento", True),
+        ],
+    )
+    captured = capture_current_state_as_preset(overview=overview, name="Mi Config Activa")
+    assert captured.name == "Mi Config Activa"
+    assert captured.disable_services == [CURATED_SERVICES[0].name]
+    assert captured.apply_tweaks == [SYSTEM_TWEAKS[0].key]
+    assert captured.power_preference == "high_performance"
+
+
 def test_presets_tab_and_wizard_render_all_languages(tmp_path: Path) -> None:
     _app()
     prev = get_language()
@@ -200,8 +223,10 @@ def test_presets_tab_and_wizard_render_all_languages(tmp_path: Path) -> None:
                 presets_path=tmp_path / f"presets_{lang}.json",
             )
             tab.apply_translations()
+            assert hasattr(tab, "btn_capture_current")
             dlg = PresetWizardDialog(settings=Settings(app_language=lang), policy=PolicyEngine(True), wizard=True)
             assert dlg.stack.count() == 2
+            assert hasattr(dlg, "btn_skip_manual")
             tab.deleteLater()
             dlg.deleteLater()
     finally:
