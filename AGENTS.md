@@ -21,3 +21,6 @@ Reglas específicas de este repositorio (complementan el `AGENTS.md` global del 
 - Mantener la estética morado oscuro (`#120d1d` / `#1d1430`) + naranja claro (`#ffb36b`) con bordes redondeados.
 - Ejecutar operaciones lentas (red, ping, escaneos, speedtest, IA) en `QThread` workers para no bloquear la interfaz.
 - Exponer nuevas capacidades a Gemini en `src/pc_assistant/ai/tools.py` usando `propose_*` para cualquier acción con impacto y respetar el contrato `RouterAdapter` para integraciones de router.
+
+## Releases y Documentación
+- Antes de publicar cualquier nuevo tag de release (`v*`), actualizar `README.md` (en sus 3 secciones: `EN / ES / CA`) con las nuevas pestañas, funciones, temas o atajos incorporados.
