@@ -43,6 +43,10 @@ class AssistantTray(QSystemTrayIcon):
         act_integrity.triggered.connect(lambda: self.window.open_tab(3))
         menu.addAction(act_integrity)
 
+        act_services = QAction("Servicios y Optimización", menu)
+        act_services.triggered.connect(lambda: self.window.open_tab(4))
+        menu.addAction(act_services)
+
         act_chat = QAction("Abrir chat rápido", menu)
         act_chat.triggered.connect(self.window.open_chat_drawer)
         menu.addAction(act_chat)

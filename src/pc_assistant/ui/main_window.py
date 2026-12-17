@@ -55,6 +55,7 @@ from pc_assistant.policy import PolicyEngine, RiskLevel
 from pc_assistant.ui.env_check_dialog import EnvironmentCheckDialog
 from pc_assistant.ui.integrity_tab import IntegrityTab
 from pc_assistant.ui.network_tab import NetworkTab
+from pc_assistant.ui.services_tab import ServicesOptimizationTab
 from pc_assistant.ui.specs_dialog import SystemSpecsDialog
 from pc_assistant.ui.themes import THEMES, build_stylesheet, get_theme
 from pc_assistant.ui.widgets import (
@@ -403,6 +404,10 @@ class MainWindow(QMainWindow):
         self.integrity_tab.status_message.connect(self.status_bar_label.setText)
         self.tabs.addTab(self.integrity_tab, tr("tab_integrity"))
 
+        self.services_tab = ServicesOptimizationTab(policy=self.policy)
+        self.services_tab.status_message.connect(self.status_bar_label.setText)
+        self.tabs.addTab(self.services_tab, tr("tab_services"))
+
         self.btn_chat_toggle = QPushButton("💬\nC\nH\nA\nT")
         self.btn_chat_toggle.setObjectName("chatToggleBtn")
         self.btn_chat_toggle.setFixedWidth(38)
@@ -671,6 +676,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.open_tab(1))
         QShortcut(QKeySequence("Ctrl+3"), self, activated=lambda: self.open_tab(2))
         QShortcut(QKeySequence("Ctrl+4"), self, activated=lambda: self.open_tab(3))
+        QShortcut(QKeySequence("Ctrl+5"), self, activated=lambda: self.open_tab(4))
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.open_chat_drawer)
         QShortcut(QKeySequence("F5"), self, activated=self._refresh_current_tab)
 
@@ -680,6 +686,8 @@ class MainWindow(QMainWindow):
             self.refresh_startup_apps()
         elif idx == 2:
             self.network_tab.refresh_network()
+        elif idx == 4:
+            self.services_tab.refresh_overview()
         else:
             self.refresh_metrics()
 
@@ -743,6 +751,7 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(1, tr("tab_startup"))
         self.tabs.setTabText(2, tr("tab_network"))
         self.tabs.setTabText(3, tr("tab_integrity"))
+        self.tabs.setTabText(4, tr("tab_services"))
         self.btn_refresh.setText(tr("btn_refresh"))
         self.btn_dry_clean.setText(tr("btn_dry_clean"))
         self.btn_clean.setText(tr("btn_clean"))
@@ -756,6 +765,7 @@ class MainWindow(QMainWindow):
         self.status_bar_label.setText(tr("ready"))
         self.network_tab.apply_translations()
         self.integrity_tab.apply_translations()
+        self.services_tab.apply_translations()
         self._update_ai_badge()
 
     def clear_chat_conversation(self) -> None:
@@ -1080,6 +1090,7 @@ class MainWindow(QMainWindow):
         self.stop_monitoring()
         self.network_tab.shutdown_workers()
         self.integrity_tab.shutdown_workers()
+        self.services_tab.shutdown_workers()
         for worker in list(self._workers):
             if hasattr(worker, "isRunning") and worker.isRunning():  # type: ignore[attr-defined]
                 worker.requestInterruption()  # type: ignore[attr-defined]
