@@ -40,7 +40,7 @@ class EnvironmentCheckDialog(QDialog):
     def __init__(self, main_window: MainWindow, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._main_window = main_window
-        self.setWindowTitle("Estado del Entorno — PC Assistant")
+        self.setWindowTitle(tr("env_title"))
         self.resize(580, 500)
 
         self._root = QVBoxLayout(self)
@@ -63,15 +63,9 @@ class EnvironmentCheckDialog(QDialog):
         g_layout = QVBoxLayout(guide)
         g_layout.setContentsMargins(6, 4, 6, 4)
         g_layout.setSpacing(4)
-        g_title = QLabel("Guía rápida (30s)")
+        g_title = QLabel(tr("env_guide_title"))
         g_title.setStyleSheet("color: #ffd8b3; font-weight: 700; font-size: 12.5px; border: none; background: transparent;")
-        g_body = QLabel(
-            "• Panel del Sistema: métricas en vivo y limpieza segura de temporales.\n"
-            "• Inicio de Windows: activa/desactiva apps al arrancar (reversible).\n"
-            "• Red: velocidad, dispositivos conectados, Wi-Fi y ajustes de tarjeta.\n"
-            "• Integridad Windows: exámenes DISM, SFC y CHKDSK con elevación UAC puntual.\n"
-            "• Chat Rápido: preguntas libres, tablas Markdown y optimización con IA."
-        )
+        g_body = QLabel(tr("env_guide_body"))
         g_body.setWordWrap(True)
         g_body.setStyleSheet("color: #d4c8f2; font-size: 12px; border: none; background: transparent;")
         g_layout.addWidget(g_title)
@@ -79,7 +73,7 @@ class EnvironmentCheckDialog(QDialog):
         self._root.addWidget(guide)
 
         footer = QHBoxLayout()
-        btn_recheck = QPushButton("↻ Volver a comprobar")
+        btn_recheck = QPushButton(tr("env_btn_recheck"))
         btn_recheck.setObjectName("secondaryBtn")
         btn_recheck.clicked.connect(self.refresh_checks)
 
@@ -87,7 +81,7 @@ class EnvironmentCheckDialog(QDialog):
         btn_updates.setObjectName("secondaryBtn")
         btn_updates.clicked.connect(lambda: self._main_window.check_updates_async(manual=True))
 
-        btn_continue = QPushButton("Continuar")
+        btn_continue = QPushButton(tr("btn_continue"))
         btn_continue.clicked.connect(self.accept)
 
         footer.addWidget(btn_recheck)
@@ -109,17 +103,17 @@ class EnvironmentCheckDialog(QDialog):
             ram_gb = round(psutil.virtual_memory().total / (1024**3), 1)
             checks.append(
                 EnvironmentCheckItem(
-                    title="Monitoreo de Hardware",
+                    title=tr("env_hw_title"),
                     status="ok",
-                    detail=f"Sensores locales listos ({cores} hilos CPU · {ram_gb} GB RAM).",
+                    detail=tr("env_hw_ok").format(cores=cores, ram=ram_gb),
                 )
             )
         except Exception as exc:  # pragma: no cover
             checks.append(
                 EnvironmentCheckItem(
-                    title="Monitoreo de Hardware",
+                    title=tr("env_hw_title"),
                     status="warning",
-                    detail=f"No se pudieron leer métricas locales: {exc}",
+                    detail=tr("env_hw_err").format(err=exc),
                 )
             )
 
@@ -128,20 +122,20 @@ class EnvironmentCheckDialog(QDialog):
         if adapter_name:
             checks.append(
                 EnvironmentCheckItem(
-                    title="Adaptador de Red",
+                    title=tr("env_net_title"),
                     status="ok",
-                    detail=f"Adaptador seleccionado: '{adapter_name}'.",
-                    action_label="Redetectar",
+                    detail=tr("env_net_ok").format(name=adapter_name),
+                    action_label=tr("env_net_btn_redetect"),
                     action_callback=self._redetect_adapters,
                 )
             )
         else:
             checks.append(
                 EnvironmentCheckItem(
-                    title="Adaptador de Red",
+                    title=tr("env_net_title"),
                     status="warning",
-                    detail="No se detectó un adaptador de red activo.",
-                    action_label="Detectar adaptadores",
+                    detail=tr("env_net_warn"),
+                    action_label=tr("env_net_btn_detect"),
                     action_callback=self._redetect_adapters,
                 )
             )
@@ -150,20 +144,20 @@ class EnvironmentCheckDialog(QDialog):
         if mw.chat_engine.is_ai_ready():
             checks.append(
                 EnvironmentCheckItem(
-                    title="Motor de IA (Chat)",
+                    title=tr("env_ai_title"),
                     status="ok",
-                    detail=f"Activo con {mw.settings.ai_provider.capitalize()} ({mw.settings.ai_model}).",
-                    action_label="Cambiar Plan IA",
+                    detail=tr("env_ai_ok").format(prov=mw.settings.ai_provider.capitalize(), model=mw.settings.ai_model),
+                    action_label=tr("env_ai_btn_change"),
                     action_callback=self._configure_ai,
                 )
             )
         else:
             checks.append(
                 EnvironmentCheckItem(
-                    title="Motor de IA (Chat)",
+                    title=tr("env_ai_title"),
                     status="warning",
-                    detail="Sin API Key configurada (el chat inteligente está en modo local).",
-                    action_label="Configurar Plan IA",
+                    detail=tr("env_ai_warn"),
+                    action_label=tr("env_ai_btn_setup"),
                     action_callback=self._configure_ai,
                 )
             )
@@ -172,20 +166,20 @@ class EnvironmentCheckDialog(QDialog):
         if has_router_credentials():
             checks.append(
                 EnvironmentCheckItem(
-                    title="Acceso al Router (Opcional)",
+                    title=tr("env_rtr_title"),
                     status="ok",
-                    detail="Credenciales guardadas de forma cifrada en Windows Credential Manager.",
-                    action_label="Editar router",
+                    detail=tr("env_rtr_ok"),
+                    action_label=tr("env_rtr_btn_edit"),
                     action_callback=self._configure_router,
                 )
             )
         else:
             checks.append(
                 EnvironmentCheckItem(
-                    title="Acceso al Router (Opcional)",
+                    title=tr("env_rtr_title"),
                     status="optional",
-                    detail="Opcional: configúralo si quieres probar conexión o gestionar dispositivos.",
-                    action_label="Configurar router",
+                    detail=tr("env_rtr_opt"),
+                    action_label=tr("env_rtr_btn_setup"),
                     action_callback=self._configure_router,
                 )
             )
@@ -193,9 +187,9 @@ class EnvironmentCheckDialog(QDialog):
         # 5. Política de seguridad y procesos protegidos
         checks.append(
             EnvironmentCheckItem(
-                title="Política de Seguridad y Procesos Protegidos",
+                title=tr("env_sec_title"),
                 status="ok",
-                detail="Protege procesos críticos de Windows y utilidades térmicas; exige confirmación en cambios con impacto.",
+                detail=tr("env_sec_detail"),
             )
         )
         return checks
@@ -213,17 +207,13 @@ class EnvironmentCheckDialog(QDialog):
         has_warnings = any(c.status == "warning" for c in checks)
 
         if has_warnings:
-            self.summary_banner.setText(
-                "⚠ Faltan ajustes recomendados — puedes resolverlos aquí mismo con 1 clic."
-            )
+            self.summary_banner.setText(tr("env_banner_warn"))
             self.summary_banner.setStyleSheet(
                 "background-color: #3b1e36; color: #ffd8b3; border: 1px solid #ffb36b; "
                 "border-radius: 12px; padding: 10px 14px; font-weight: 700;"
             )
         else:
-            self.summary_banner.setText(
-                "✓ Todo listo: se ha encontrado todo lo necesario para usar PC Assistant en este equipo."
-            )
+            self.summary_banner.setText(tr("env_banner_ok"))
             self.summary_banner.setStyleSheet(
                 "background-color: #1f2e29; color: #a7f3d0; border: 1px solid #2f5c43; "
                 "border-radius: 12px; padding: 10px 14px; font-weight: 700;"

@@ -150,17 +150,14 @@ class RouterConfigDialog(QDialog):
 
     def __init__(self, gateway_ip: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Configurar acceso seguro al router")
+        self.setWindowTitle(tr("rtr_dlg_title"))
         self.resize(440, 290)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(12)
 
-        info = QLabel(
-            "La contraseña se guarda cifrada exclusivamente en Windows Credential Manager "
-            "(nunca en .env ni archivos JSON)."
-        )
+        info = QLabel(tr("rtr_dlg_info"))
         info.setWordWrap(True)
         info.setStyleSheet("color: #c7b8e8; font-size: 12px;")
         layout.addWidget(info)
@@ -180,7 +177,7 @@ class RouterConfigDialog(QDialog):
         self.user_input = QLineEdit(cfg.username if cfg else "admin")
         self.pass_input = QLineEdit()
         self.pass_input.setEchoMode(QLineEdit.EchoMode.Password)
-        self.pass_input.setPlaceholderText("Contraseña del panel del router")
+        self.pass_input.setPlaceholderText(tr("rtr_pass_ph"))
         if cfg:
             existing_pw = load_router_password(cfg.username)
             if existing_pw:
@@ -190,17 +187,17 @@ class RouterConfigDialog(QDialog):
         pass_layout = QHBoxLayout(pass_row)
         pass_layout.setContentsMargins(0, 0, 0, 0)
         pass_layout.setSpacing(6)
-        self._btn_toggle_pw = QPushButton("Mostrar")
+        self._btn_toggle_pw = QPushButton(tr("btn_show"))
         self._btn_toggle_pw.setObjectName("secondaryBtn")
         self._btn_toggle_pw.setCheckable(True)
         self._btn_toggle_pw.toggled.connect(self._toggle_pw_visibility)
         pass_layout.addWidget(self.pass_input, 1)
         pass_layout.addWidget(self._btn_toggle_pw)
 
-        form.addRow("URL del panel:", self.url_input)
-        form.addRow("Perfil de router:", self.profile_combo)
-        form.addRow("Usuario:", self.user_input)
-        form.addRow("Contraseña:", pass_row)
+        form.addRow(tr("rtr_lbl_url"), self.url_input)
+        form.addRow(tr("rtr_lbl_profile"), self.profile_combo)
+        form.addRow(tr("rtr_lbl_user"), self.user_input)
+        form.addRow(tr("rtr_lbl_pass"), pass_row)
         layout.addLayout(form)
 
         self.lbl_status = QLabel("")
@@ -209,19 +206,19 @@ class RouterConfigDialog(QDialog):
         layout.addWidget(self.lbl_status)
 
         btns = QHBoxLayout()
-        self._btn_test = QPushButton("Probar conexión")
+        self._btn_test = QPushButton(tr("rtr_btn_test"))
         self._btn_test.setObjectName("secondaryBtn")
         self._btn_test.clicked.connect(self._on_test)
         self._test_worker: _RouterTestWorker | None = None
 
-        btn_save = QPushButton("Guardar (Credential Manager)")
+        btn_save = QPushButton(tr("rtr_btn_save"))
         btn_save.clicked.connect(self._on_save)
 
-        btn_delete = QPushButton("Borrar")
+        btn_delete = QPushButton(tr("rtr_btn_delete"))
         btn_delete.setObjectName("disableBtn")
         btn_delete.clicked.connect(self._on_delete)
 
-        btn_close = QPushButton("Cerrar")
+        btn_close = QPushButton(tr("btn_close"))
         btn_close.setObjectName("secondaryBtn")
         btn_close.clicked.connect(self.accept)
 
@@ -233,7 +230,7 @@ class RouterConfigDialog(QDialog):
 
     def _toggle_pw_visibility(self, checked: bool) -> None:
         self.pass_input.setEchoMode(QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password)
-        self._btn_toggle_pw.setText("Ocultar" if checked else "Mostrar")
+        self._btn_toggle_pw.setText(tr("btn_hide") if checked else tr("btn_show"))
 
     def _on_test(self) -> None:
         if not self.url_input.text().strip():
@@ -241,7 +238,7 @@ class RouterConfigDialog(QDialog):
             self.lbl_status.setText("Introduce primero la URL del router.")
             return
         self._btn_test.setEnabled(False)
-        self._btn_test.setText("Probando...")
+        self._btn_test.setText(tr("rtr_btn_testing"))
         self.lbl_status.setStyleSheet("color: #ffd8b3; font-size: 12px; font-weight: 600;")
         self.lbl_status.setText("Probando conexión con el router...")
 
@@ -257,7 +254,7 @@ class RouterConfigDialog(QDialog):
 
     def _on_test_finished(self, ok: bool, msg: str) -> None:
         self._btn_test.setEnabled(True)
-        self._btn_test.setText("Probar conexión")
+        self._btn_test.setText(tr("rtr_btn_test"))
         self.lbl_status.setStyleSheet(
             f"color: {'#a7f3d0' if ok else '#ffb3b3'}; font-size: 12px; font-weight: 600;"
         )

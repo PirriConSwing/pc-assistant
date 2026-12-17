@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from pc_assistant.config import Settings, get_writable_data_dir
+from pc_assistant.i18n import tr
 from pc_assistant.monitor import collect_snapshot
 from pc_assistant.network.credentials import has_router_credentials
 from pc_assistant.network.monitor import (
@@ -155,7 +156,7 @@ class SystemSpecsDialog(QDialog):
         self._worker: _SpecsWorker | None = None
         self._last_specs: dict[str, object] = {}
 
-        self.setWindowTitle("Especificaciones del Sistema y Rastreo — PC Assistant")
+        self.setWindowTitle(tr("specs_title"))
         self.resize(640, 560)
 
         root = QVBoxLayout(self)
@@ -177,15 +178,15 @@ class SystemSpecsDialog(QDialog):
         root.addWidget(scroll, 1)
 
         footer = QHBoxLayout()
-        self.btn_refresh = QPushButton("↻ Actualizar")
+        self.btn_refresh = QPushButton(tr("btn_refresh"))
         self.btn_refresh.setObjectName("secondaryBtn")
         self.btn_refresh.clicked.connect(self.load_specs_async)
 
-        self.btn_copy = QPushButton("Copiar resumen")
+        self.btn_copy = QPushButton(tr("specs_btn_copy"))
         self.btn_copy.setObjectName("secondaryBtn")
         self.btn_copy.clicked.connect(self.copy_summary)
 
-        btn_close = QPushButton("Cerrar")
+        btn_close = QPushButton(tr("btn_close"))
         btn_close.clicked.connect(self.accept)
 
         footer.addWidget(self.btn_refresh)
@@ -199,7 +200,7 @@ class SystemSpecsDialog(QDialog):
 
     def load_specs_async(self) -> None:
         self.btn_refresh.setEnabled(False)
-        self.loader.start("Rastreando hardware, red, estabilidad y configuración...")
+        self.loader.start(tr("specs_loading"))
         self._worker = _SpecsWorker(self._main_window.settings)
         self._worker.finished_specs.connect(self.render_specs)
         self._worker.start()
@@ -237,44 +238,45 @@ class SystemSpecsDialog(QDialog):
 
         gpus = ", ".join(specs.get("gpus") or [])  # type: ignore[arg-type]
         hw_lines = [
-            f"• Equipo: {specs.get('hostname')} — {specs.get('os')} ({specs.get('arch')})",
-            f"• Procesador: {specs.get('cpu_name')} ({specs.get('cpu_physical')} núcleos físicos / {specs.get('cpu_logical')} hilos)",
-            f"• Gráfica(s): {gpus}",
-            f"• Memoria RAM: {specs.get('ram_total_gb')} GB",
+            tr("specs_host_fmt").format(host=specs.get("hostname"), os=specs.get("os"), arch=specs.get("arch")),
+            tr("specs_cpu_fmt").format(cpu=specs.get("cpu_name"), phys=specs.get("cpu_physical"), log=specs.get("cpu_logical")),
+            tr("specs_gpu_fmt").format(gpus=gpus),
+            tr("specs_ram_fmt").format(ram=specs.get("ram_total_gb")),
         ]
         for d in specs.get("disks") or []:  # type: ignore[union-attr]
-            hw_lines.append(f"• Disco: {d}")
-        self._add_section_card("Hardware del Ordenador", hw_lines)
+            hw_lines.append(tr("specs_disk_fmt").format(disk=d))
+        self._add_section_card(tr("specs_card_hw"), hw_lines)
 
-        dns = ", ".join(specs.get("dns_servers") or []) or "Automático"  # type: ignore[arg-type]
-        net_lines = [f"• Adaptador: {ad}" for ad in (specs.get("adapters") or [])] or [  # type: ignore[union-attr]
-            "• No se detectaron adaptadores activos"
+        dns = ", ".join(specs.get("dns_servers") or []) or tr("specs_auto")  # type: ignore[arg-type]
+        net_lines = [tr("specs_adapter_fmt").format(adapter=ad) for ad in (specs.get("adapters") or [])] or [  # type: ignore[union-attr]
+            tr("specs_no_adapters")
         ]
         net_lines.append(
-            f"• IP Local: {specs.get('active_ip')}  |  Puerta de enlace: {specs.get('gateway_ip')}  |  DNS: {dns}"
+            tr("specs_net_ip_fmt").format(ip=specs.get("active_ip"), gw=specs.get("gateway_ip"), dns=dns)
         )
-        self._add_section_card("Red Rastreada", net_lines)
+        self._add_section_card(tr("specs_card_net"), net_lines)
 
-        thermal = ", ".join(specs.get("thermal_tools") or []) or "Ninguna activa ahora mismo"  # type: ignore[arg-type]
+        thermal = ", ".join(specs.get("thermal_tools") or []) or tr("specs_none_active")  # type: ignore[arg-type]
         sec_lines = [
-            f"• Utilidades térmicas / undervolt detectadas: {thermal}",
-            f"• Procesos críticos y térmicos protegidos: {specs.get('protected_count')} en lista blanca de protección",
+            tr("specs_thermal_fmt").format(tools=thermal),
+            tr("specs_protected_fmt").format(count=specs.get("protected_count")),
         ]
-        self._add_section_card("Estabilidad y Protección", sec_lines)
+        self._add_section_card(tr("specs_card_sec"), sec_lines)
 
+        cred_status = tr("specs_saved") if specs.get("router_saved") else tr("specs_not_configured")
         cfg_lines = [
-            f"• Carpeta activa de configuración y datos: {specs.get('data_dir')}",
-            f"• Motor de IA: {specs.get('ai_provider')} ({specs.get('ai_model')})",
-            f"• Idioma: {specs.get('app_language')}  |  Tema: {specs.get('app_theme')}",
-            f"• Credenciales de router (Credential Manager): {'Guardadas' if specs.get('router_saved') else 'No configuradas'}",
+            tr("specs_data_dir_fmt").format(path=specs.get("data_dir")),
+            tr("specs_ai_fmt").format(prov=specs.get("ai_provider"), model=specs.get("ai_model")),
+            tr("specs_lang_theme_fmt").format(lang=specs.get("app_language"), theme=specs.get("app_theme")),
+            tr("specs_router_cred_fmt").format(status=cred_status),
         ]
-        self._add_section_card("Configuración y Rutas", cfg_lines)
+        self._add_section_card(tr("specs_card_cfg"), cfg_lines)
 
     def copy_summary(self) -> None:
         if not self._last_specs:
             return
         QApplication.clipboard().setText(format_specs_markdown(self._last_specs))
-        self.btn_copy.setText("¡Copiado!")
+        self.btn_copy.setText(tr("btn_copied"))
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._worker is not None and self._worker.isRunning():
