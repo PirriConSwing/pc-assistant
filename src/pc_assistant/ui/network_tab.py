@@ -294,7 +294,7 @@ class NetworkTab(QWidget):
         self._devices: list[LanDevice] = []
         self._build_ui()
 
-    def _build_card(self, title: str, initial: str = "--", tooltip: str = "") -> tuple[QFrame, QLabel]:
+    def _build_card(self, title: str, initial: str = "--", tooltip: str = "") -> tuple[QFrame, QLabel, QLabel]:
         card = QFrame()
         card.setStyleSheet(
             "QFrame { background-color: #1d1430; border: 1px solid #362559; "
@@ -310,7 +310,7 @@ class NetworkTab(QWidget):
         lbl_v.setStyleSheet("color: #ffd8b3; font-size: 16px; font-weight: 800; border: none;")
         layout.addWidget(lbl_t)
         layout.addWidget(lbl_v)
-        return card, lbl_v
+        return card, lbl_t, lbl_v
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -319,8 +319,8 @@ class NetworkTab(QWidget):
 
         # Selector dinámico de adaptador de red del equipo
         adapter_bar = QHBoxLayout()
-        adapter_lbl = QLabel("Adaptador de red:")
-        adapter_lbl.setStyleSheet("color: #c7b8e8; font-weight: 600;")
+        self.lbl_adapter_prefix = QLabel(tr("net_adapter"))
+        self.lbl_adapter_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600;")
         self.adapter_combo = QComboBox()
         self.adapter_combo.setToolTip(
             "Selecciona automáticamente tu adaptador de red activo en este ordenador."
@@ -336,7 +336,7 @@ class NetworkTab(QWidget):
 
         self._populate_adapters()
         self.adapter_combo.currentIndexChanged.connect(self._on_adapter_changed)
-        adapter_bar.addWidget(adapter_lbl)
+        adapter_bar.addWidget(self.lbl_adapter_prefix)
         adapter_bar.addWidget(self.adapter_combo, 1)
         adapter_bar.addWidget(self.btn_detect_adapters)
         adapter_bar.addWidget(self.lbl_adapters_count)
@@ -345,23 +345,23 @@ class NetworkTab(QWidget):
         # Tarjetas principales de estado de red
         cards_row = QHBoxLayout()
         cards_row.setSpacing(10)
-        c_down, self.lbl_down = self._build_card(
-            "Bajada (Mbps)",
+        c_down, self.lbl_down_title, self.lbl_down = self._build_card(
+            tr("net_card_down"),
             "--",
             "Tráfico instantáneo de descarga del PC (o resultado máximo tras pulsar 'Medir velocidad').",
         )
-        c_up, self.lbl_up = self._build_card(
-            "Subida (Mbps)",
+        c_up, self.lbl_up_title, self.lbl_up = self._build_card(
+            tr("net_card_up"),
             "--",
             "Tráfico instantáneo de subida del PC (o resultado máximo tras pulsar 'Medir velocidad').",
         )
-        c_rping, self.lbl_router_ping = self._build_card(
-            "Ping Router",
+        c_rping, self.lbl_rping_title, self.lbl_router_ping = self._build_card(
+            tr("net_card_rping"),
             "--",
             "Latencia local entre tu PC y el router. En Ethernet debe ser < 5 ms; si es alta, el problema es local.",
         )
-        c_iping, self.lbl_inet_ping = self._build_card(
-            "Ping Internet (1.1.1.1)",
+        c_iping, self.lbl_iping_title, self.lbl_inet_ping = self._build_card(
+            tr("net_card_iping"),
             "--",
             "Latencia externa hacia Internet (Cloudflare). Ayuda a aislar si el lag viene de tu red local o del operador.",
         )
@@ -544,6 +544,11 @@ class NetworkTab(QWidget):
 
     def apply_translations(self) -> None:
         """Actualiza etiquetas principales de la pestaña Red al idioma activo."""
+        self.lbl_adapter_prefix.setText(tr("net_adapter"))
+        self.lbl_down_title.setText(tr("net_card_down"))
+        self.lbl_up_title.setText(tr("net_card_up"))
+        self.lbl_rping_title.setText(tr("net_card_rping"))
+        self.lbl_iping_title.setText(tr("net_card_iping"))
         self.btn_detect_adapters.setText(tr("net_detect"))
         self.btn_refresh_net.setText(tr("net_analyze"))
         self.btn_speedtest.setText(tr("net_speedtest"))
@@ -552,6 +557,13 @@ class NetworkTab(QWidget):
         self.subtabs.setTabText(0, tr("net_sub_procs"))
         self.subtabs.setTabText(1, tr("net_sub_devices"))
         self.subtabs.setTabText(2, tr("net_sub_opt"))
+        self.net_proc_table.setHorizontalHeaderLabels([tr("col_process"), "PID", tr("col_connections")])
+        self.devices_table.setHorizontalHeaderLabels(
+            [tr("col_alias"), "IP", "MAC", tr("col_vendor"), tr("col_status"), tr("col_action")]
+        )
+        self.dns_table.setHorizontalHeaderLabels(
+            [tr("col_dns_provider"), tr("col_dns_primary"), tr("col_dns_secondary"), tr("col_latency")]
+        )
         self.btn_scan_lan.setText(tr("net_scan_lan"))
         self.btn_scan_wifi_dns.setText(tr("net_scan_wifi_dns"))
         self.btn_dns_cf.setText(tr("net_dns_cf"))

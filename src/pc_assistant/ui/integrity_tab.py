@@ -66,20 +66,17 @@ class IntegrityTab(QWidget):
         root.setSpacing(10)
 
         top_row = QHBoxLayout()
-        info = QLabel(
-            "Comprueba archivos corruptos del sistema y el disco con herramientas oficiales de Windows "
-            "(DISM, SFC y CHKDSK). Cada examen pide confirmación y elevación UAC puntual."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #c7b8e8;")
+        self.lbl_info = QLabel(tr("int_info"))
+        self.lbl_info.setWordWrap(True)
+        self.lbl_info.setStyleSheet("color: #c7b8e8;")
 
-        admin_txt = "● Modo Administrador activo" if is_user_admin() else "○ Elevación UAC bajo demanda"
+        admin_txt = tr("int_admin_on") if is_user_admin() else tr("int_admin_uac")
         self.lbl_admin_state = QLabel(admin_txt)
         self.lbl_admin_state.setStyleSheet(
             "background-color: #1f1633; color: #ffd8b3; border: 1px solid #362559; "
             "border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700;"
         )
-        top_row.addWidget(info, 1)
+        top_row.addWidget(self.lbl_info, 1)
         top_row.addWidget(self.lbl_admin_state)
         root.addLayout(top_row)
 
@@ -114,9 +111,7 @@ class IntegrityTab(QWidget):
         self.integrity_loader = LoadingBanner()
         root.addWidget(self.integrity_loader)
 
-        self.lbl_result_summary = QLabel(
-            "Pulsa un examen de diagnóstico (fila superior) o reparación (fila inferior) para comenzar."
-        )
+        self.lbl_result_summary = QLabel(tr("int_summary_idle"))
         self.lbl_result_summary.setWordWrap(True)
         self.lbl_result_summary.setStyleSheet(
             "background-color: #1f1633; color: #ffd8b3; border: 1px solid #362559; "
@@ -126,7 +121,7 @@ class IntegrityTab(QWidget):
 
         self.output_console = QPlainTextEdit()
         self.output_console.setReadOnly(True)
-        self.output_console.setPlaceholderText("Aquí aparecerá la salida limpia del examen de integridad...")
+        self.output_console.setPlaceholderText(tr("int_console_placeholder"))
         self.output_console.setFont(QFont("Consolas", 10))
         root.addWidget(self.output_console, 1)
 
@@ -159,6 +154,9 @@ class IntegrityTab(QWidget):
                 self._check_buttons[check_key].setText(tr(i18n_key))
         self.btn_copy_log.setText(tr("int_copy_log"))
         self.btn_clear_log.setText(tr("int_clear_log"))
+        self.lbl_info.setText(tr("int_info"))
+        self.lbl_admin_state.setText(tr("int_admin_on") if is_user_admin() else tr("int_admin_uac"))
+        self.output_console.setPlaceholderText(tr("int_console_placeholder"))
 
     def _set_buttons_enabled(self, enabled: bool) -> None:
         for btn in self._check_buttons.values():

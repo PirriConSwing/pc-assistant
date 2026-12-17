@@ -140,9 +140,12 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
         set_language("en")
         window.apply_translations()
         assert window.tabs.tabText(0) == "System Dashboard"
+        assert window.proc_table.horizontalHeaderItem(0).text() == "Process"
+        assert window.startup_table.horizontalHeaderItem(0).text() == "Application"
         set_language("es")
         window.apply_translations()
         assert window.tabs.tabText(0) == "Panel del Sistema"
+        assert window.proc_table.horizontalHeaderItem(0).text() == "Proceso"
     finally:
         set_language(prev_lang)
         window.apply_translations()

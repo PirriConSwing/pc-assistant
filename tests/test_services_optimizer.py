@@ -121,10 +121,17 @@ def test_services_tab_headless_rendering_and_translations() -> None:
         set_language("en")
         tab.apply_translations()
         assert tab.btn_apply_safe.text() == "Apply safe profile (1-click)"
+        assert tab.btn_analyze.text() == "Scan services && tweaks"
+        assert tab.services_table.horizontalHeaderItem(0).text() == "Service"
+        assert tab.services_table.horizontalHeaderItem(1).text() == "Description"
+        assert tab.services_table.item(0, 0).text() == "Telemetry (DiagTrack)"
+        assert tab.services_table.cellWidget(0, 4).text() == "Disable"
+        assert tab.tweaks_table.item(0, 0).text() == "Windows tips & ads"
 
         set_language("ca")
         tab.apply_translations()
         assert tab.btn_apply_safe.text() == "Aplicar perfil segur (1 clic)"
+        assert tab.services_table.horizontalHeaderItem(0).text() == "Servei"
     finally:
         set_language(prev)
         tab.apply_translations()
