@@ -1,4 +1,4 @@
-"""Panel de análisis de espacio en disco tipo TreeSize con seguro anti-borrado."""
+"""Panel de análisis de espacio en disco con seguro anti-borrado."""
 
 from __future__ import annotations
 

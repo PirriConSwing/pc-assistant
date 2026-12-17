@@ -1,4 +1,4 @@
-"""Analizador de espacio en disco tipo TreeSize en Python puro con seguro anti-borrado."""
+"""Analizador de espacio en disco en Python puro con seguro anti-borrado."""
 
 from __future__ import annotations
 

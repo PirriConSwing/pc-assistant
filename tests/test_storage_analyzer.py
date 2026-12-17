@@ -1,4 +1,4 @@
-"""Tests para el analizador de almacenamiento tipo TreeSize y su seguro anti-borrado."""
+"""Tests para el analizador de almacenamiento y su seguro anti-borrado."""
 
 from __future__ import annotations
 
