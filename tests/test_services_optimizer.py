@@ -97,27 +97,28 @@ def test_safe_profile_excludes_optional_services_and_restore_reads_backup(tmp_pa
 
 def test_services_tab_headless_rendering_and_translations() -> None:
     _get_app()
+    prev = get_language()
     policy = PolicyEngine(auto_execute_safe=True)
+    set_language("es")
     tab = ServicesOptimizationTab(policy=policy)
 
-    overview = ServicesOverviewSnapshot(
-        services=[
-            ServiceStatus(spec=CURATED_SERVICES[0], installed=True, running=True, start_type="Automatic"),
-            ServiceStatus(spec=CURATED_SERVICES[-1], installed=False, running=False, start_type="No instalado"),
-        ],
-        tweaks=[SystemTweakStatus(spec=SYSTEM_TWEAKS[1], applied=True, detail="Optimizado")],
-        power_plans=[PowerPlanInfo("381b4222-f694-41f0-9685-ff5bb260df2e", "Equilibrado", True)],
-    )
-    tab.render_overview(overview)
-
-    assert tab.services_table.rowCount() == 2
-    assert tab.tweaks_table.rowCount() == 1
-    assert "1 activos / 1 detectados" in tab.lbl_services_card.text()
-    assert "1 / 1 optimizados" in tab.lbl_tweaks_card.text()
-    assert tab.lbl_power_card.text() == "Equilibrado"
-
-    prev = get_language()
     try:
+        overview = ServicesOverviewSnapshot(
+            services=[
+                ServiceStatus(spec=CURATED_SERVICES[0], installed=True, running=True, start_type="Automatic"),
+                ServiceStatus(spec=CURATED_SERVICES[-1], installed=False, running=False, start_type="No instalado"),
+            ],
+            tweaks=[SystemTweakStatus(spec=SYSTEM_TWEAKS[1], applied=True, detail="Optimizado")],
+            power_plans=[PowerPlanInfo("381b4222-f694-41f0-9685-ff5bb260df2e", "Equilibrado", True)],
+        )
+        tab.render_overview(overview)
+
+        assert tab.services_table.rowCount() == 2
+        assert tab.tweaks_table.rowCount() == 1
+        assert "1 activos / 1 detectados" in tab.lbl_services_card.text()
+        assert "1 / 1 optimizados" in tab.lbl_tweaks_card.text()
+        assert tab.lbl_power_card.text() == "Equilibrado"
+
         set_language("en")
         tab.apply_translations()
         assert tab.btn_apply_safe.text() == "Apply safe profile (1-click)"
