@@ -10,6 +10,7 @@ import subprocess
 import winreg
 
 from pc_assistant.config import get_writable_data_dir
+from pc_assistant.i18n import get_language
 from pc_assistant.network.monitor import CREATE_NO_WINDOW, _run_powershell_json
 from pc_assistant.network.optimizer import _run_elevated_powershell
 from pc_assistant.policy import ActionPlan, PolicyEngine, RiskLevel
@@ -286,6 +287,76 @@ SYSTEM_TWEAKS: tuple[SystemTweakSpec, ...] = (
 
 _TWEAK_MAP: dict[str, SystemTweakSpec] = {t.key: t for t in SYSTEM_TWEAKS}
 _SERVICE_MAP: dict[str, ServiceSpec] = {s.name.lower(): s for s in CURATED_SERVICES}
+
+SERVICE_TRANSLATIONS: dict[str, dict[str, tuple[str, str, str]]] = {
+    "en": {
+        "diagtrack": ("Telemetry (DiagTrack)", "Connected user experiences and telemetry sent to Microsoft.", "Safe · Saves RAM/network"),
+        "dmwappushservice": ("WAP Push Routing", "Auxiliary push message routing service for telemetry.", "Safe · No feature loss"),
+        "wersvc": ("Error Reporting (WER)", "Collects and sends application crash dumps to Microsoft.", "Safe · Saves disk/CPU"),
+        "mapsbroker": ("Downloaded Maps Manager", "Downloads and updates offline maps in the background.", "Safe · Saves RAM"),
+        "retaildemo": ("Retail Demo Mode", "Intended only for store display demo PCs.", "Safe · No feature loss"),
+        "remoteregistry": ("Remote Registry", "Allows remote modification of the Windows Registry.", "Safe · Improves security"),
+        "fax": ("Fax Service", "Sends and receives faxes from Windows.", "Safe · No feature loss"),
+        "sysmain": ("SysMain (Superfetch)", "Preloads frequent apps into RAM; may cause disk/RAM spikes.", "Optional · Good on SSD if spikes occur"),
+        "wsearch": ("Windows Search (Indexer)", "Indexes files in the background (disabling slows Start searches).", "Optional · Warning: slower searches"),
+        "xblauthmanager": ("Xbox Live Auth Manager", "Xbox Live authentication (required for Game Pass / Xbox App).", "Optional · Warning: Xbox / Game Pass"),
+        "xblgamesave": ("Xbox Live Game Save", "Cloud save synchronization for Xbox games.", "Optional · Warning: Xbox / Game Pass"),
+        "xboxnetapisvc": ("Xbox Live Networking", "Multiplayer networking and chat for Xbox / Microsoft Store titles.", "Optional · Warning: Xbox / Game Pass"),
+    },
+    "ca": {
+        "diagtrack": ("Telemetria (DiagTrack)", "Experiències d'usuari i telemetria connectada enviada a Microsoft.", "Segur · Estalvia RAM/xarxa"),
+        "dmwappushservice": ("Encaminament Push WAP", "Servei auxiliar d'enviament de missatges push de telemetria.", "Segur · Sense pèrdua"),
+        "wersvc": ("Informes d'Errors (WER)", "Recull i envia bolcats d'errors d'aplicacions a Microsoft.", "Segur · Estalvia disc/CPU"),
+        "mapsbroker": ("Mapes Descarregats", "Descarrega i actualitza mapes sense connexió en segon pla.", "Segur · Estalvia RAM"),
+        "retaildemo": ("Mode Demostració Botiga", "Pensat només per a PCs d'exposició en botigues físiques.", "Segur · Sense pèrdua"),
+        "remoteregistry": ("Registre Remot", "Permet modificar el registre de Windows de forma remota.", "Segur · Millora seguretat"),
+        "fax": ("Servei de Fax", "Enviament i recepció de faxos des de Windows.", "Segur · Sense pèrdua"),
+        "sysmain": ("SysMain (Superfetch)", "Precarrega apps freqüents a la RAM; pot causar pics de disc/RAM.", "Opcional · Recomanat a SSD si hi ha pics"),
+        "wsearch": ("Windows Search (Indexador)", "Indexa fitxers en segon pla (desactivar-lo alenteix cerques a Inici).", "Opcional · Avís: cerques més lentes"),
+        "xblauthmanager": ("Xbox Live Auth Manager", "Autenticació de Xbox Live (necessari per a Game Pass / Xbox App).", "Opcional · Avís: Xbox / Game Pass"),
+        "xblgamesave": ("Xbox Live Game Save", "Sincronització de partides desades al núvol de Xbox.", "Opcional · Avís: Xbox / Game Pass"),
+        "xboxnetapisvc": ("Xbox Live Networking", "Xarxa multijugador i xat per a títols de Xbox / Microsoft Store.", "Opcional · Avís: Xbox / Game Pass"),
+    },
+}
+
+TWEAK_TRANSLATIONS: dict[str, dict[str, tuple[str, str, str]]] = {
+    "en": {
+        "telemetry_min": ("Minimal diagnostic telemetry", "Reduces Windows telemetry to the lowest allowed level (AllowTelemetry = 0).", "System (UAC)"),
+        "windows_tips_ads": ("Windows tips & ads", "Disables app suggestions, Start menu tips, and promotional content.", "User (no UAC)"),
+        "background_apps": ("Limit background UWP apps", "Prevents Microsoft Store apps from consuming CPU/RAM when unused.", "User (no UAC)"),
+        "visual_transparency": ("Disable transparency effects", "Reduces window transparency effects to save GPU/RAM.", "User (no UAC)"),
+        "game_bar_dvr": ("Disable background Game DVR", "Disables background Xbox Game Bar recording to reduce latency.", "User (no UAC)"),
+        "activity_history": ("Disable Activity History", "Stops Windows from logging and publishing your activity history.", "System (UAC)"),
+        "telemetry_tasks": ("Disable telemetry scheduled tasks", "Disables compatibility and CEIP tasks in Windows Task Scheduler.", "Tasks (UAC)"),
+    },
+    "ca": {
+        "telemetry_min": ("Telemetria de diagnòstic al mínim", "Redueix la telemetria de Windows al nivell mínim permès (AllowTelemetry = 0).", "Sistema (UAC)"),
+        "windows_tips_ads": ("Suggeriments i publicitat a Windows", "Desactiva suggeriments d'apps, trucs a Inici i publicitat al sistema.", "Usuari (sense UAC)"),
+        "background_apps": ("Limitar apps UWP en segon pla", "Evita que apps de Microsoft Store consumeixin CPU/RAM quan no les fas servir.", "Usuari (sense UAC)"),
+        "visual_transparency": ("Desactivar transparències (Estalvi GPU/RAM)", "Redueix efectes de transparència per guanyar fluïdesa i baixar consum.", "Usuari (sense UAC)"),
+        "game_bar_dvr": ("Desactivar Game DVR en segon pla", "Desactiva la gravació contínua en segon pla de Xbox Game Bar.", "Usuari (sense UAC)"),
+        "activity_history": ("Desactivar Historial d'Activitat", "Evita que Windows registri i publiqui el teu historial d'activitat.", "Sistema (UAC)"),
+        "telemetry_tasks": ("Desactivar tasques programades de telemetria", "Deshabilita tasques de compatibilitat i CEIP al Programador de tasques.", "Tasques (UAC)"),
+    },
+}
+
+
+def localize_service(spec: ServiceSpec) -> tuple[str, str, str]:
+    """Devuelve (label, description, impact) del servicio en el idioma activo."""
+    lang = get_language()
+    entry = SERVICE_TRANSLATIONS.get(lang, {}).get(spec.name.lower())
+    if entry:
+        return entry
+    return (spec.label, spec.description, spec.impact)
+
+
+def localize_tweak(spec: SystemTweakSpec) -> tuple[str, str, str]:
+    """Devuelve (label, description, scope) del ajuste en el idioma activo."""
+    lang = get_language()
+    entry = TWEAK_TRANSLATIONS.get(lang, {}).get(spec.key)
+    if entry:
+        return entry
+    return (spec.label, spec.description, spec.scope)
 
 
 def _hive_from_name(hive_name: str) -> int:

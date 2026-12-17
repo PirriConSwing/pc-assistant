@@ -302,6 +302,7 @@ class MainWindow(QMainWindow):
         self._large_font = False
         self._chat_open = False
         self._drawer_anim: QPropertyAnimation | None = None
+        self._last_startup_apps: list[StartupApp] = []
 
         self.setWindowTitle("PC Assistant — Optimizador y Asistente Personal")
         self.setMinimumSize(820, 600)
@@ -501,12 +502,14 @@ class MainWindow(QMainWindow):
         self.dashboard_loader = LoadingBanner()
         layout.addWidget(self.dashboard_loader)
 
-        proc_title = QLabel("Top procesos por consumo de RAM")
-        proc_title.setStyleSheet("font-weight: 700; color: #ffd8b3; margin-top: 2px;")
-        layout.addWidget(proc_title)
+        self.lbl_proc_title = QLabel(tr("top_procs_title"))
+        self.lbl_proc_title.setStyleSheet("font-weight: 700; color: #ffd8b3; margin-top: 2px;")
+        layout.addWidget(self.lbl_proc_title)
 
         self.proc_table = QTableWidget(0, 4)
-        self.proc_table.setHorizontalHeaderLabels(["Proceso", "PID", "RAM (MB)", "RAM (%)"])
+        self.proc_table.setHorizontalHeaderLabels(
+            [tr("col_process"), "PID", tr("col_ram_mb"), tr("col_ram_pct")]
+        )
         self.proc_table.setToolTip(
             "Procesos que más RAM consumen ahora mismo. Los procesos críticos de Windows "
             "y herramientas de undervolt (ThrottleStop, XTU) están siempre protegidos."
@@ -524,23 +527,22 @@ class MainWindow(QMainWindow):
         layout.setSpacing(12)
 
         top_row = QHBoxLayout()
-        info = QLabel(
-            "Activa o desactiva aplicaciones del inicio de Windows una por una "
-            "(cambio seguro y reversible, sincronizado con el Administrador de tareas)."
-        )
-        info.setWordWrap(True)
-        info.setStyleSheet("color: #c7b8e8;")
+        self.lbl_startup_info = QLabel(tr("startup_info"))
+        self.lbl_startup_info.setWordWrap(True)
+        self.lbl_startup_info.setStyleSheet("color: #c7b8e8;")
 
-        btn_reload = QPushButton("Recargar lista")
-        btn_reload.setObjectName("secondaryBtn")
-        btn_reload.clicked.connect(self.refresh_startup_apps)
+        self.btn_reload_startup = QPushButton(tr("btn_reload_startup"))
+        self.btn_reload_startup.setObjectName("secondaryBtn")
+        self.btn_reload_startup.clicked.connect(lambda: self.refresh_startup_apps())
 
-        top_row.addWidget(info, 1)
-        top_row.addWidget(btn_reload)
+        top_row.addWidget(self.lbl_startup_info, 1)
+        top_row.addWidget(self.btn_reload_startup)
         layout.addLayout(top_row)
 
         self.startup_table = QTableWidget(0, 4)
-        self.startup_table.setHorizontalHeaderLabels(["Aplicación", "Estado", "Comando", "Acción"])
+        self.startup_table.setHorizontalHeaderLabels(
+            [tr("col_app"), tr("col_status"), tr("col_command"), tr("col_action")]
+        )
         configure_table_columns(self.startup_table, stretch_col=2)
         layout.addWidget(self.startup_table)
 
@@ -763,6 +765,17 @@ class MainWindow(QMainWindow):
         self.btn_send.setText(tr("btn_send"))
         self.chat_input.setPlaceholderText(tr("chat_placeholder"))
         self.status_bar_label.setText(tr("ready"))
+        self.lbl_proc_title.setText(tr("top_procs_title"))
+        self.proc_table.setHorizontalHeaderLabels(
+            [tr("col_process"), "PID", tr("col_ram_mb"), tr("col_ram_pct")]
+        )
+        self.lbl_startup_info.setText(tr("startup_info"))
+        self.btn_reload_startup.setText(tr("btn_reload_startup"))
+        self.startup_table.setHorizontalHeaderLabels(
+            [tr("col_app"), tr("col_status"), tr("col_command"), tr("col_action")]
+        )
+        if self._last_startup_apps:
+            self.refresh_startup_apps(self._last_startup_apps)
         self.network_tab.apply_translations()
         self.integrity_tab.apply_translations()
         self.services_tab.apply_translations()
@@ -925,15 +938,16 @@ class MainWindow(QMainWindow):
     def refresh_startup_apps(self, apps: list[StartupApp] | None = None) -> None:
         """Recarga la tabla interactiva de aplicaciones al inicio de Windows."""
         items = apps if apps is not None else list_startup_apps()
+        self._last_startup_apps = list(items)
         self.startup_table.setRowCount(len(items))
         for row, app in enumerate(items):
             self.startup_table.setRowHeight(row, 42)
             self.startup_table.setItem(row, 0, QTableWidgetItem(app.name))
-            status_item = QTableWidgetItem("● Activa" if app.enabled else "○ Desactivada")
+            status_item = QTableWidgetItem(tr("state_active") if app.enabled else tr("state_disabled"))
             self.startup_table.setItem(row, 1, status_item)
             self.startup_table.setItem(row, 2, QTableWidgetItem(app.command))
 
-            btn = QPushButton("Desactivar" if app.enabled else "Activar")
+            btn = QPushButton(tr("btn_disable") if app.enabled else tr("btn_enable"))
             btn.setObjectName("disableBtn" if app.enabled else "enableBtn")
             btn.setAccessibleName(
                 f"{'Desactivar' if app.enabled else 'Activar'} {app.name} en el inicio de Windows"

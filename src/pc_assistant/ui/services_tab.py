@@ -28,6 +28,8 @@ from pc_assistant.services_optimizer import (
     execute_set_power_plan,
     execute_toggle_service,
     execute_toggle_tweak,
+    localize_service,
+    localize_tweak,
     plan_restore_services_backup,
     plan_safe_optimization_profile,
     plan_set_power_plan,
@@ -62,7 +64,7 @@ class ServicesOptimizationTab(QWidget):
         self._last_overview: ServicesOverviewSnapshot | None = None
         self._build_ui()
 
-    def _build_card(self, title: str, initial: str = "--", tooltip: str = "") -> tuple[QFrame, QLabel]:
+    def _build_card(self, title: str, initial: str = "--", tooltip: str = "") -> tuple[QFrame, QLabel, QLabel]:
         card = QFrame()
         card.setStyleSheet(
             "QFrame { background-color: #1d1430; border: 1px solid #362559; "
@@ -78,7 +80,7 @@ class ServicesOptimizationTab(QWidget):
         lbl_v.setStyleSheet("color: #ffd8b3; font-size: 15px; font-weight: 800; border: none;")
         layout.addWidget(lbl_t)
         layout.addWidget(lbl_v)
-        return card, lbl_v
+        return card, lbl_t, lbl_v
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -88,18 +90,18 @@ class ServicesOptimizationTab(QWidget):
         # Tarjetas de resumen superior
         cards_row = QHBoxLayout()
         cards_row.setSpacing(10)
-        c_srv, self.lbl_services_card = self._build_card(
-            "Servicios telemetría / bloat",
+        c_srv, self.lbl_services_card_title, self.lbl_services_card = self._build_card(
+            tr("srv_card_services"),
             "--",
             "Cantidad de servicios innecesarios activos frente al total analizado.",
         )
-        c_twk, self.lbl_tweaks_card = self._build_card(
-            "Ajustes de privacidad y tareas",
+        c_twk, self.lbl_tweaks_card_title, self.lbl_tweaks_card = self._build_card(
+            tr("srv_card_tweaks"),
             "--",
             "Ajustes de telemetría, publicidad, apps en segundo plano y tareas ya optimizados.",
         )
-        c_pwr, self.lbl_power_card = self._build_card(
-            "Plan de energía activo",
+        c_pwr, self.lbl_power_card_title, self.lbl_power_card = self._build_card(
+            tr("srv_card_power"),
             "--",
             "Plan de energía actual de Windows (Equilibrado, Alto rendimiento, etc.).",
         )
@@ -111,15 +113,15 @@ class ServicesOptimizationTab(QWidget):
         # Barra de plan de energía + acciones rápidas
         power_bar = QHBoxLayout()
         power_bar.setSpacing(8)
-        lbl_pwr = QLabel("Plan de energía:")
-        lbl_pwr.setStyleSheet("color: #c7b8e8; font-weight: 600;")
+        self.lbl_power_prefix = QLabel(tr("srv_power_lbl"))
+        self.lbl_power_prefix.setStyleSheet("color: #c7b8e8; font-weight: 600;")
         self.power_combo = QComboBox()
         self.power_combo.setToolTip("Elige el plan de energía de Windows que prefieras.")
         self.btn_apply_power = QPushButton(tr("srv_power_apply"))
         self.btn_apply_power.setObjectName("secondaryBtn")
         self.btn_apply_power.setMinimumHeight(34)
         self.btn_apply_power.clicked.connect(self.apply_selected_power_plan)
-        power_bar.addWidget(lbl_pwr)
+        power_bar.addWidget(self.lbl_power_prefix)
         power_bar.addWidget(self.power_combo, 1)
         power_bar.addWidget(self.btn_apply_power)
         root.addLayout(power_bar)
@@ -164,16 +166,15 @@ class ServicesOptimizationTab(QWidget):
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(8)
 
-        hint = QLabel(
-            "Servicios críticos (Defender, Windows Update, Audio, Red y undervolt) están siempre protegidos. "
-            "Pulsa 'Analizar servicios y ajustes' para ver el estado real."
-        )
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #c7b8e8; font-size: 12px;")
-        layout.addWidget(hint)
+        self.lbl_services_hint = QLabel(tr("srv_hint_services"))
+        self.lbl_services_hint.setWordWrap(True)
+        self.lbl_services_hint.setStyleSheet("color: #c7b8e8; font-size: 12px;")
+        layout.addWidget(self.lbl_services_hint)
 
         self.services_table = QTableWidget(0, 5)
-        self.services_table.setHorizontalHeaderLabels(["Servicio", "Descripción", "Impacto", "Estado", "Acción"])
+        self.services_table.setHorizontalHeaderLabels(
+            [tr("col_service"), tr("col_desc"), tr("col_impact"), tr("col_status"), tr("col_action")]
+        )
         configure_table_columns(self.services_table, stretch_col=1)
         layout.addWidget(self.services_table)
         return page
@@ -184,27 +185,40 @@ class ServicesOptimizationTab(QWidget):
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(8)
 
-        hint = QLabel(
-            "Ajustes de telemetría, publicidad en Windows, apps UWP en segundo plano, transparencias, "
-            "Game DVR y tareas programadas. Todos guardan copia de seguridad reversible."
-        )
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #c7b8e8; font-size: 12px;")
-        layout.addWidget(hint)
+        self.lbl_tweaks_hint = QLabel(tr("srv_hint_tweaks"))
+        self.lbl_tweaks_hint.setWordWrap(True)
+        self.lbl_tweaks_hint.setStyleSheet("color: #c7b8e8; font-size: 12px;")
+        layout.addWidget(self.lbl_tweaks_hint)
 
         self.tweaks_table = QTableWidget(0, 5)
-        self.tweaks_table.setHorizontalHeaderLabels(["Ajuste", "Descripción", "Ámbito", "Estado", "Acción"])
+        self.tweaks_table.setHorizontalHeaderLabels(
+            [tr("col_tweak"), tr("col_desc"), tr("col_scope"), tr("col_status"), tr("col_action")]
+        )
         configure_table_columns(self.tweaks_table, stretch_col=1)
         layout.addWidget(self.tweaks_table)
         return page
 
     def apply_translations(self) -> None:
+        self.lbl_services_card_title.setText(tr("srv_card_services"))
+        self.lbl_tweaks_card_title.setText(tr("srv_card_tweaks"))
+        self.lbl_power_card_title.setText(tr("srv_card_power"))
+        self.lbl_power_prefix.setText(tr("srv_power_lbl"))
         self.btn_analyze.setText(tr("srv_analyze"))
         self.btn_apply_safe.setText(tr("srv_apply_safe"))
         self.btn_restore.setText(tr("srv_restore"))
         self.btn_apply_power.setText(tr("srv_power_apply"))
         self.subtabs.setTabText(0, tr("srv_sub_services"))
         self.subtabs.setTabText(1, tr("srv_sub_tweaks"))
+        self.lbl_services_hint.setText(tr("srv_hint_services"))
+        self.lbl_tweaks_hint.setText(tr("srv_hint_tweaks"))
+        self.services_table.setHorizontalHeaderLabels(
+            [tr("col_service"), tr("col_desc"), tr("col_impact"), tr("col_status"), tr("col_action")]
+        )
+        self.tweaks_table.setHorizontalHeaderLabels(
+            [tr("col_tweak"), tr("col_desc"), tr("col_scope"), tr("col_status"), tr("col_action")]
+        )
+        if self._last_overview is not None:
+            self.render_overview(self._last_overview)
 
     def _track_worker(self, worker: object) -> None:
         self._workers.append(worker)
@@ -238,18 +252,23 @@ class ServicesOptimizationTab(QWidget):
 
         installed = [s for s in overview.services if s.installed]
         active_or_enabled = [s for s in installed if s.running or s.start_type.lower() != "disabled"]
-        self.lbl_services_card.setText(f"{len(active_or_enabled)} activos / {len(installed)} detectados")
+        self.lbl_services_card.setText(
+            tr("srv_fmt_active_of").format(active=len(active_or_enabled), total=len(installed))
+        )
 
         applied_tw = sum(1 for t in overview.tweaks if t.applied)
-        self.lbl_tweaks_card.setText(f"{applied_tw} / {len(overview.tweaks)} optimizados")
+        self.lbl_tweaks_card.setText(
+            tr("srv_fmt_opt_of").format(opt=applied_tw, total=len(overview.tweaks))
+        )
 
         active_plan = next((p for p in overview.power_plans if p.active), None)
-        self.lbl_power_card.setText(active_plan.name if active_plan else "No detectado")
+        self.lbl_power_card.setText(active_plan.name if active_plan else tr("srv_power_not_found"))
 
         self.power_combo.blockSignals(True)
         self.power_combo.clear()
         for p in overview.power_plans:
-            self.power_combo.addItem(f"{p.name}{' (Activo)' if p.active else ''}", userData=(p.guid, p.name))
+            suffix = tr("srv_active_suffix") if p.active else ""
+            self.power_combo.addItem(f"{p.name}{suffix}", userData=(p.guid, p.name))
         if active_plan:
             for idx in range(self.power_combo.count()):
                 data = self.power_combo.itemData(idx)
@@ -266,23 +285,27 @@ class ServicesOptimizationTab(QWidget):
         self.services_table.setRowCount(len(overview.services))
         for row, st in enumerate(overview.services):
             self.services_table.setRowHeight(row, 42)
-            self.services_table.setItem(row, 0, QTableWidgetItem(st.spec.label))
-            self.services_table.setItem(row, 1, QTableWidgetItem(st.spec.description))
-            self.services_table.setItem(row, 2, QTableWidgetItem(st.spec.impact))
+            label, desc, impact = localize_service(st.spec)
+            self.services_table.setItem(row, 0, QTableWidgetItem(label))
+            self.services_table.setItem(row, 1, QTableWidgetItem(desc))
+            self.services_table.setItem(row, 2, QTableWidgetItem(impact))
 
             if not st.installed:
-                state_txt = "No instalado"
-                self.services_table.setItem(row, 3, QTableWidgetItem(state_txt))
+                self.services_table.setItem(row, 3, QTableWidgetItem(tr("srv_state_missing")))
                 lbl = QLabel("—")
                 self.services_table.setCellWidget(row, 4, lbl)
                 continue
 
             is_disabled = st.start_type.lower() == "disabled" and not st.running
-            state_txt = "○ Desactivado" if is_disabled else f"● {'En ejecución' if st.running else st.start_type}"
+            state_txt = (
+                tr("srv_state_disabled")
+                if is_disabled
+                else f"● {tr('srv_state_running') if st.running else st.start_type}"
+            )
             self.services_table.setItem(row, 3, QTableWidgetItem(state_txt))
 
             target_disable = not is_disabled
-            btn = QPushButton("Desactivar" if target_disable else "Activar")
+            btn = QPushButton(tr("btn_disable") if target_disable else tr("btn_enable"))
             btn.setObjectName("disableBtn" if target_disable else "enableBtn")
             btn.clicked.connect(
                 lambda _checked=False, name=st.spec.name, dis=target_disable, opt=(not st.spec.safe_profile): self.toggle_service_now(
@@ -295,13 +318,15 @@ class ServicesOptimizationTab(QWidget):
         self.tweaks_table.setRowCount(len(overview.tweaks))
         for row, tw in enumerate(overview.tweaks):
             self.tweaks_table.setRowHeight(row, 42)
-            self.tweaks_table.setItem(row, 0, QTableWidgetItem(tw.spec.label))
-            self.tweaks_table.setItem(row, 1, QTableWidgetItem(tw.spec.description))
-            self.tweaks_table.setItem(row, 2, QTableWidgetItem(tw.spec.scope))
-            self.tweaks_table.setItem(row, 3, QTableWidgetItem("● Optimizado" if tw.applied else f"○ {tw.detail}"))
+            label, desc, scope = localize_tweak(tw.spec)
+            self.tweaks_table.setItem(row, 0, QTableWidgetItem(label))
+            self.tweaks_table.setItem(row, 1, QTableWidgetItem(desc))
+            self.tweaks_table.setItem(row, 2, QTableWidgetItem(scope))
+            state_txt = tr("srv_state_optimized") if tw.applied else tr("srv_state_default")
+            self.tweaks_table.setItem(row, 3, QTableWidgetItem(state_txt))
 
             target_apply = not tw.applied
-            btn = QPushButton("Optimizar" if target_apply else "Revertir")
+            btn = QPushButton(tr("btn_optimize_row") if target_apply else tr("btn_revert_row"))
             btn.setObjectName("enableBtn" if target_apply else "secondaryBtn")
             btn.clicked.connect(
                 lambda _checked=False, k=tw.spec.key, app=target_apply: self.toggle_tweak_now(k, app)
