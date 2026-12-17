@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -431,6 +432,7 @@ class NetworkTab(QWidget):
 
         # Sub-pestañas internas: Procesos / Dispositivos LAN / Wi-Fi y Optimizaciones Gaming
         self.subtabs = QTabWidget()
+        self.subtabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.subtabs.addTab(self._build_processes_subtab(), "Tráfico y Procesos")
         self.subtabs.addTab(self._build_devices_subtab(), "Dispositivos LAN")
         self.subtabs.addTab(self._build_optimize_subtab(), "Wi-Fi y Optimizaciones")
@@ -447,6 +449,7 @@ class NetworkTab(QWidget):
         layout.addWidget(self.lbl_adapter_meta)
 
         self.net_proc_table = QTableWidget(0, 3)
+        self.net_proc_table.setMinimumHeight(150)
         self.net_proc_table.setHorizontalHeaderLabels(["Proceso", "PID", "Conexiones activas"])
         configure_table_columns(self.net_proc_table, stretch_col=0)
         layout.addWidget(self.net_proc_table)
@@ -472,6 +475,7 @@ class NetworkTab(QWidget):
         layout.addLayout(bar)
 
         self.devices_table = QTableWidget(0, 6)
+        self.devices_table.setMinimumHeight(150)
         self.devices_table.setHorizontalHeaderLabels(["Alias", "IP", "MAC", "Fabricante", "Estado", "Acción"])
         configure_table_columns(self.devices_table, stretch_col=0)
         layout.addWidget(self.devices_table)
@@ -545,6 +549,7 @@ class NetworkTab(QWidget):
         layout.addWidget(self.lbl_wifi_summary)
 
         self.dns_table = QTableWidget(0, 4)
+        self.dns_table.setMinimumHeight(150)
         self.dns_table.setHorizontalHeaderLabels(["Proveedor DNS", "Primario", "Secundario", "Latencia (ms)"])
         configure_table_columns(self.dns_table, stretch_col=0)
         layout.addWidget(self.dns_table)

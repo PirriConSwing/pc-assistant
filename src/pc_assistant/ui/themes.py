@@ -142,6 +142,28 @@ THEMES: dict[str, ThemePalette] = {
         user_bubble_text="#ffffff",
         user_sender_text="#fff4eb",
     ),
+    "crimson_velvet": ThemePalette(
+        key="crimson_velvet",
+        label="Granate Oscuro",
+        bg="#140c10",
+        surface="#1c1116",
+        card="#26171e",
+        input_bg="#120a0e",
+        border="#4a2835",
+        text="#f8eef1",
+        text_muted="#cfaeb9",
+        title_accent="#f4b8c4",
+        accent="#e06c82",
+        accent_hover="#ed8599",
+        accent_text="#190c11",
+        alert="#ff9b71",
+        gauge_track="#351e28",
+        hover_surface="#341e28",
+        disabled_bg="#2b1a21",
+        disabled_text="#967481",
+        user_bubble_text="#190c11",
+        user_sender_text="#2d131d",
+    ),
 }
 
 

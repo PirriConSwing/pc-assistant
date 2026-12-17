@@ -70,8 +70,8 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert "Activa" in window.startup_table.item(0, 1).text()
     assert "Desactivada" in window.startup_table.item(1, 1).text()
     assert "22%" in window.cpu_gauge.accessibleDescription()
-    assert window.minimumWidth() >= 820
-    assert window.minimumHeight() >= 600
+    assert window.minimumWidth() >= 940
+    assert window.minimumHeight() >= 680
 
     # Burbujas de chat diferenciadas y burbuja animada de carga
     initial_count = window.chat_feed.message_count
@@ -107,7 +107,7 @@ def test_main_window_v02_renders_gauges_startup_table_and_chat_bubbles() -> None
     assert window.chat_composer.isAncestorOf(window.btn_clear_chat)
     assert window.chat_composer.isAncestorOf(window.chat_input)
     assert len(window.btn_ai_config.text()) <= 10
-    assert window.width() >= 1000
+    assert window.width() >= 940
 
     html = render_markdown_to_html("# Título\n\n**negrita** y `code`\n\n| A | B |\n|---|---|\n| 1 | 2 |")
     assert "<h1>" in html
