@@ -222,7 +222,8 @@ QPushButton {{
     color: {p.accent_text};
     border: none;
     border-radius: 12px;
-    padding: 9px 16px;
+    padding: 7px 14px;
+    min-height: 22px;
     font-weight: 700;
 }}
 QPushButton:hover {{
@@ -253,7 +254,8 @@ QPushButton#chipBtn {{
     color: {p.title_accent};
     border: 1px solid {p.border};
     border-radius: 14px;
-    padding: 6px 12px;
+    padding: 5px 12px;
+    min-height: 20px;
     font-size: {fs_small};
     font-weight: 600;
 }}
@@ -267,6 +269,7 @@ QPushButton#disableBtn {{
     border: 1px solid #6b2e56;
     border-radius: 10px;
     padding: 5px 12px;
+    min-height: 20px;
     font-size: {fs_small};
     font-weight: 600;
 }}
@@ -279,6 +282,7 @@ QPushButton#enableBtn {{
     border: 1px solid #2f5c43;
     border-radius: 10px;
     padding: 5px 12px;
+    min-height: 20px;
     font-size: {fs_small};
     font-weight: 600;
 }}
@@ -466,6 +470,7 @@ QPushButton#chatMiniBtn {{
     border: 1px solid {p.border};
     border-radius: 8px;
     padding: 4px 10px;
+    min-height: 18px;
     font-size: {fs_small};
     font-weight: 600;
 }}

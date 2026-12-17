@@ -120,7 +120,7 @@ class ServicesOptimizationTab(QWidget):
         self.power_combo.setToolTip("Elige el plan de energía de Windows que prefieras.")
         self.btn_apply_power = QPushButton(tr("srv_power_apply"))
         self.btn_apply_power.setObjectName("secondaryBtn")
-        self.btn_apply_power.setMinimumHeight(34)
+        self.btn_apply_power.setMinimumHeight(38)
         self.btn_apply_power.clicked.connect(self.apply_selected_power_plan)
         power_bar.addWidget(self.lbl_power_prefix)
         power_bar.addWidget(self.power_combo, 1)

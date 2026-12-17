@@ -422,7 +422,7 @@ class NetworkTab(QWidget):
         self.btn_config_router.clicked.connect(self.open_router_config)
 
         for btn in (self.btn_refresh_net, self.btn_speedtest, self.btn_open_router, self.btn_config_router):
-            btn.setMinimumHeight(34)
+            btn.setMinimumHeight(38)
 
         actions.addWidget(self.btn_refresh_net)
         actions.addWidget(self.btn_speedtest)
@@ -533,7 +533,7 @@ class NetworkTab(QWidget):
             self.btn_flush_dns,
             self.btn_restore,
         ):
-            btn.setMinimumHeight(34)
+            btn.setMinimumHeight(38)
 
         top_grid.addWidget(self.btn_scan_wifi_dns, 0, 0)
         top_grid.addWidget(self.btn_gaming_nic, 0, 1)
